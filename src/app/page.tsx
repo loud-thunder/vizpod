@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { DirectTransition, useSceneStore } from "@/store/useSceneStore";
+import {
+  DirectTransition,
+  TransitionPhase,
+  useSceneStore,
+} from "@/store/useSceneStore";
 import { scrollToProgress } from "@/components/ScrollSyncManager";
 
 const LOUD_THUNDER_PILLARS = [
@@ -13,7 +17,9 @@ const LOUD_THUNDER_PILLARS = [
 
 function computeSectionState(
   scrollProgress: number,
-  directTransition: DirectTransition | null
+  directTransition: DirectTransition | null,
+  transitionPhase: TransitionPhase,
+  contentOpacity: number
 ) {
   let introOpacity: number;
   let galleryOpacity: number;
@@ -51,6 +57,11 @@ function computeSectionState(
     introTranslateY = Math.abs(rawY) < 0.05 ? 0 : rawY;
   }
 
+  if (transitionPhase !== "idle") {
+    introOpacity *= contentOpacity;
+    galleryOpacity *= contentOpacity;
+  }
+
   return {
     introOpacity,
     galleryOpacity,
@@ -71,7 +82,9 @@ export default function GalleryHomePage() {
   useEffect(() => {
     const applyState = (
       scrollProgress: number,
-      directTransition: DirectTransition | null
+      directTransition: DirectTransition | null,
+      transitionPhase: TransitionPhase,
+      contentOpacity: number
     ) => {
       const {
         introOpacity,
@@ -79,7 +92,12 @@ export default function GalleryHomePage() {
         introTranslateY,
         introInteractive,
         galleryInteractive,
-      } = computeSectionState(scrollProgress, directTransition);
+      } = computeSectionState(
+        scrollProgress,
+        directTransition,
+        transitionPhase,
+        contentOpacity
+      );
 
       const introEl = introSectionRef.current;
       if (introEl) {
@@ -106,14 +124,26 @@ export default function GalleryHomePage() {
     };
 
     const initial = useSceneStore.getState();
-    applyState(initial.scrollProgress, initial.directTransition);
+    applyState(
+      initial.scrollProgress,
+      initial.directTransition,
+      initial.transitionPhase,
+      initial.contentOpacity
+    );
 
     return useSceneStore.subscribe((state, prevState) => {
       if (
         state.scrollProgress !== prevState.scrollProgress ||
-        state.directTransition !== prevState.directTransition
+        state.directTransition !== prevState.directTransition ||
+        state.transitionPhase !== prevState.transitionPhase ||
+        state.contentOpacity !== prevState.contentOpacity
       ) {
-        applyState(state.scrollProgress, state.directTransition);
+        applyState(
+          state.scrollProgress,
+          state.directTransition,
+          state.transitionPhase,
+          state.contentOpacity
+        );
       }
     });
   }, []);

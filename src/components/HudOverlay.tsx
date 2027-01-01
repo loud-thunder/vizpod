@@ -8,10 +8,8 @@ import {
 } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
 import { scrollToProgress } from "./ScrollSyncManager";
-import { useRouter } from "next/navigation";
 
 export function HudOverlay() {
-  const router = useRouter();
   const activeSlug = useSceneStore((s) => s.activeSlug);
   const scrollProgress = useSceneStore((s) => s.scrollProgress);
   const directTransition = useSceneStore((s) => s.directTransition);
@@ -31,18 +29,14 @@ export function HudOverlay() {
 
   const handleGoIntro = () => {
     scrollToProgress(0);
-    router.push("/", { scroll: false });
   };
 
   const handleGoGallery = () => {
     scrollToProgress(1);
-    router.push("/", { scroll: false });
   };
 
   const handleSelectIndex = (index: number) => {
-    const page = PAGES[index];
     scrollToProgress(index + 2);
-    router.push(`/pages/${page.slug}`, { scroll: false });
   };
 
   return (

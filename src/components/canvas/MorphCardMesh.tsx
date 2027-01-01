@@ -4,7 +4,6 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { damp, damp3, dampE } from "maath/easing";
-import { useRouter } from "next/navigation";
 import { PageConfig, PAGES } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
 import { scrollToProgress } from "@/components/ScrollSyncManager";
@@ -33,7 +32,6 @@ export function computeCardMorph(scrollProgress: number, index: number): number 
 }
 
 export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
-  const router = useRouter();
   const meshRef = useRef<THREE.Mesh>(null);
   const projVec = useMemo(() => new THREE.Vector3(), []);
   const morphRef = useRef(0);
@@ -66,7 +64,7 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const mesh = meshRef.current;
     if (!mesh) return;
 
-    const { scrollProgress, directTransition, carouselPan } =
+    const { scrollProgress, directTransition, carouselPan, contentOpacity } =
       useSceneStore.getState();
 
     const targetMorph = directTransition
@@ -193,7 +191,8 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const introLabelFade = directTransition
       ? THREE.MathUtils.smoothstep(galleryReveal, 0.35, 0.9)
       : THREE.MathUtils.smoothstep(scrollProgress, 0.35, 0.9);
-    const labelOpacity = Math.max(0, 1 - maxAnyMorph * 3.5) * introLabelFade;
+    const labelOpacity =
+      Math.max(0, 1 - maxAnyMorph * 3.5) * introLabelFade * contentOpacity;
     if (labelOpacity > 0.01) {
       projVec.copy(mesh.position).project(camera);
       const screenX = (projVec.x * 0.5 + 0.5) * size.width;
@@ -208,7 +207,6 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
   const handleClick = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
     scrollToProgress(index + 2);
-    router.push(`/pages/${page.slug}`, { scroll: false });
   };
 
   return (
