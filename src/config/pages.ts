@@ -327,6 +327,60 @@ export const PAGES: PageConfig[] = [
       "Composable scene modules for rapid visual experimentation",
     ],
   },
+  {
+    id: "represent",
+    slug: "represent",
+    number: "12",
+    title: "Represent",
+    subtitle: "Native Markdown presentation studio with Vim modal editing and an MCP server",
+    category: "Slide Studio",
+    language: "Rust",
+    githubUrl: "https://github.com/project-squared/represent",
+    bgColor: "#111A17",
+    secondaryColor: "#1A2924",
+    textColor: "#ECFDF5",
+    accentColor: "#34D399",
+    themeMode: "dark",
+    description:
+      "A fast, native Rust Markdown presentation app featuring a live split-pane editor, built-in Vim modal editing, WCAG contrast-aware theming, and a companion MCP server for AI-assisted deck authoring and live slide control.",
+    highlights: [
+      { label: "Engine", value: "Native Rust" },
+      { label: "Editing", value: "Built-in Vim" },
+      { label: "AI Control", value: "MCP Server" },
+    ],
+    pillars: [
+      "Live split-pane Markdown editor with cursor-to-slide sync and F5 presentation mode",
+      "Built-in Vim modal editing and automatic WCAG contrast-aware theming",
+      "Companion MCP server enabling AI agents to author, edit, and navigate decks live",
+    ],
+  },
+  {
+    id: "diffuser",
+    slug: "diffuser",
+    number: "13",
+    title: "Diffuser",
+    subtitle: "Turn Markdown decks into timed, audio-reactive MP4 videos in Rust",
+    category: "Deck-to-Video",
+    language: "Rust",
+    githubUrl: "https://github.com/project-squared/diffuser",
+    bgColor: "#171126",
+    secondaryColor: "#261B3D",
+    textColor: "#FAF5FF",
+    accentColor: "#F472B6",
+    themeMode: "dark",
+    description:
+      "A native Rust studio that transforms Represent-flavored Markdown decks into timed, audio-reactive MP4 videos with subpixel typography, WGSL GPU shaders, and zero-tempfile ffmpeg streaming.",
+    highlights: [
+      { label: "Pipeline", value: "CPU + WGSL" },
+      { label: "Reactivity", value: "Audio-Synced" },
+      { label: "Export", value: "Direct MP4" },
+    ],
+    pillars: [
+      "Hybrid tiny-skia, cosmic-text, and wgpu WGSL post-processing render pipeline",
+      "Real-time rodio audio visualizers synchronized to slide timelines",
+      "Zero-tempfile MP4 export streaming raw RGBA frames directly to ffmpeg",
+    ],
+  },
 ];
 
 export function getPageBySlug(slug: string | null | undefined): PageConfig | undefined {
