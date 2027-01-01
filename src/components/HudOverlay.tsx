@@ -95,46 +95,39 @@ export function HudOverlay() {
               : `00 / ${String(PAGES.length).padStart(2, "0")} — Studios Gallery`}
         </div>
 
-        <nav
-          aria-label="Page navigation"
-          className="pointer-events-auto flex items-center gap-2.5"
-        >
-          <button
-            type="button"
-            aria-label="Loud Thunder intro"
-            onClick={handleGoIntro}
-            className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-              isIntro ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
-            }`}
-            style={{ backgroundColor: fgColor }}
-          />
-          <button
-            type="button"
-            aria-label="Gallery overview"
-            onClick={handleGoGallery}
-            className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-              isGallery ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
-            }`}
-            style={{ backgroundColor: fgColor }}
-          />
-          {PAGES.map((page, idx) => {
-            const isActive = Math.abs(effectiveProgress - (idx + 2)) < 0.45;
-            return (
-              <button
-                key={page.id}
-                type="button"
-                aria-label={`Go to ${page.title}`}
-                onClick={() => handleSelectIndex(idx)}
-                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                  isActive ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
-                }`}
-                style={{
-                  backgroundColor: isActive ? accentColor : fgColor,
-                }}
-              />
-            );
-          })}
-        </nav>
+        {!isIntro && (
+          <nav
+            aria-label="Page navigation"
+            className="pointer-events-auto flex items-center gap-2.5"
+          >
+            <button
+              type="button"
+              aria-label="Gallery overview"
+              onClick={handleGoGallery}
+              className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                isGallery ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
+              }`}
+              style={{ backgroundColor: fgColor }}
+            />
+            {PAGES.map((page, idx) => {
+              const isActive = Math.abs(effectiveProgress - (idx + 2)) < 0.45;
+              return (
+                <button
+                  key={page.id}
+                  type="button"
+                  aria-label={`Go to ${page.title}`}
+                  onClick={() => handleSelectIndex(idx)}
+                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                    isActive ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
+                  }`}
+                  style={{
+                    backgroundColor: isActive ? accentColor : fgColor,
+                  }}
+                />
+              );
+            })}
+          </nav>
+        )}
       </div>
     </header>
   );
