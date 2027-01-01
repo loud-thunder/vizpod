@@ -66,5 +66,7 @@ export const cardMorphFragmentShader = /* glsl */ `
     baseCol += sheen;
 
     gl_FragColor = vec4(baseCol, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
