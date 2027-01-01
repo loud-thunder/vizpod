@@ -17,9 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vizpod — Loud Thunder Open Source Index",
-  description:
-    "Programmable, LLM-driven generative art built on real-time GPU code. Explore 11 open-source creative studios from Loud Thunder.",
+  title: "Vizpod — Open Source Index",
+  description: `Programmable media on deterministic code, not black-box prompts. Explore ${PAGES.length} open-source projects across graphics, audio-reactive video, and Markdown decks.`,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
