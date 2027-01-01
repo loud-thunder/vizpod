@@ -7,6 +7,7 @@ import { damp, damp3, dampE } from "maath/easing";
 import { useRouter } from "next/navigation";
 import { PageConfig, PAGES } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
+import { scrollToProgress } from "@/components/ScrollSyncManager";
 import {
   cardMorphVertexShader,
   cardMorphFragmentShader,
@@ -43,7 +44,6 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
 
   const hoveredSlug = useSceneStore((s) => s.hoveredSlug);
   const setHoveredSlug = useSceneStore((s) => s.setHoveredSlug);
-  const jumpToSlug = useSceneStore((s) => s.jumpToSlug);
 
   const isHovered = hoveredSlug === page.slug;
 
@@ -65,8 +65,16 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const mesh = meshRef.current;
     if (!mesh) return;
 
-    const { scrollProgress, carouselPan } = useSceneStore.getState();
-    const targetMorph = computeCardMorph(scrollProgress, index);
+    const { scrollProgress, directTransition, carouselPan } =
+      useSceneStore.getState();
+
+    const targetMorph = directTransition
+      ? THREE.MathUtils.lerp(
+          computeCardMorph(directTransition.fromSlide, index),
+          computeCardMorph(directTransition.toSlide, index),
+          directTransition.progress
+        )
+      : computeCardMorph(scrollProgress, index);
 
     // Smoothly damp morph, hover, and horizontal carousel pan
     morphRef.current = THREE.MathUtils.damp(
@@ -92,9 +100,36 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const spacing = isCompact ? cardW * 1.05 : 2.12;
 
     // Intro-to-Gallery reveal [0..1]: at 0 cards peek at the bottom edge; at 1 they sit in center arc
-    const galleryReveal = THREE.MathUtils.smoothstep(scrollProgress, 0, 1);
+    const galleryReveal = directTransition
+      ? THREE.MathUtils.lerp(
+          directTransition.fromSlide === 0 ? 0 : 1,
+          directTransition.toSlide === 0 ? 0 : 1,
+          directTransition.progress
+        )
+      : THREE.MathUtils.smoothstep(scrollProgress, 0, 1);
     const introOffsetY = THREE.MathUtils.lerp(-viewport.height * 0.56, 0, galleryReveal);
     const introOffsetZ = THREE.MathUtils.lerp(-0.9, 0, galleryReveal);
+
+    let maxAnyMorph = m;
+    if (directTransition) {
+      const fromAny = directTransition.fromSlide >= 2 ? 1 : 0;
+      const toAny = directTransition.toSlide >= 2 ? 1 : 0;
+      maxAnyMorph = Math.max(
+        m,
+        THREE.MathUtils.lerp(fromAny, toAny, directTransition.progress)
+      );
+    } else {
+      for (let i = 0; i < PAGES.length; i++) {
+        const otherM = computeCardMorph(scrollProgress, i);
+        if (otherM > maxAnyMorph) maxAnyMorph = otherM;
+      }
+    }
+
+    const recedeOffset = directTransition
+      ? maxAnyMorph * 0.8 * (1 - m)
+      : scrollProgress > 1.2
+        ? 0.8 * (1 - m)
+        : 0;
 
     // Gallery arc transform relative to current carousel center
     const arcX = relOffset * spacing;
@@ -102,10 +137,7 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
       Math.sin(relOffset * 0.35) * 0.1 +
       hoverRef.current * 0.16 * (1 - m) +
       introOffsetY;
-    const arcZ =
-      -Math.abs(relOffset) * 0.42 +
-      introOffsetZ -
-      (scrollProgress > 1.2 ? 0.8 * (1 - m) : 0);
+    const arcZ = -Math.abs(relOffset) * 0.42 + introOffsetZ - recedeOffset;
     const arcRotY = THREE.MathUtils.clamp(-relOffset * 0.13, -0.75, 0.75);
     const arcRotX = hoverRef.current * -0.06 * (1 - m);
 
@@ -133,8 +165,16 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     damp3(mesh.scale, [targetScaleX, targetScaleY, 1], 0.12, delta);
     dampE(mesh.rotation, [targetRotX, targetRotY, 0], 0.12, delta);
 
-    // Render priority: morphed or hovered cards render on top
-    mesh.renderOrder = Math.round(m * 100 + hoverRef.current * 10);
+    // Render priority: incoming card renders cleanly above outgoing card during cross-morph
+    const isIncoming = directTransition?.toSlide === index + 2;
+    const isOutgoing = directTransition?.fromSlide === index + 2;
+    if (isIncoming) {
+      mesh.renderOrder = 200 + Math.round(m * 100);
+    } else if (isOutgoing) {
+      mesh.renderOrder = 100 + Math.round(m * 100);
+    } else {
+      mesh.renderOrder = Math.round(m * 100 + hoverRef.current * 10);
+    }
 
     // Update shader uniforms
     const mat = mesh.material as THREE.ShaderMaterial;
@@ -146,13 +186,9 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
 
     // Project 3D card center to 2D screen coordinates for crisp DOM label
     // Fade ALL gallery labels out whenever any card is morphing into full-frame
-    let maxAnyMorph = m;
-    for (let i = 0; i < PAGES.length; i++) {
-      const otherM = computeCardMorph(scrollProgress, i);
-      if (otherM > maxAnyMorph) maxAnyMorph = otherM;
-    }
-
-    const introLabelFade = THREE.MathUtils.smoothstep(scrollProgress, 0.35, 0.9);
+    const introLabelFade = directTransition
+      ? THREE.MathUtils.smoothstep(galleryReveal, 0.35, 0.9)
+      : THREE.MathUtils.smoothstep(scrollProgress, 0.35, 0.9);
     const labelOpacity = Math.max(0, 1 - maxAnyMorph * 3.5) * introLabelFade;
     if (labelOpacity > 0.01) {
       projVec.copy(mesh.position).project(camera);
@@ -167,8 +203,8 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
 
   const handleClick = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
-    jumpToSlug(page.slug);
-    router.push(`/pages/${page.slug}`);
+    scrollToProgress(index + 2);
+    router.push(`/pages/${page.slug}`, { scroll: false });
   };
 
   return (

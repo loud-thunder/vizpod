@@ -47,21 +47,32 @@ function SceneBackgroundSync() {
 
   useFrame((_, delta) => {
     if (!bgRef.current) return;
-    const scrollProgress = useSceneStore.getState().scrollProgress;
+    const { scrollProgress, directTransition } = useSceneStore.getState();
 
-    // Find the dominant morphed card and blend WebGL clear color toward its bgColor
-    let maxMorph = 0;
-    let dominantColor = galleryColor;
+    if (directTransition) {
+      const getSlideColor = (slide: number) =>
+        slide >= 2 ? (pageColors[slide - 2] ?? galleryColor) : galleryColor;
 
-    for (let i = 0; i < PAGES.length; i++) {
-      const m = computeCardMorph(scrollProgress, i);
-      if (m > maxMorph) {
-        maxMorph = m;
-        dominantColor = pageColors[i];
+      const fromColor = getSlideColor(directTransition.fromSlide);
+      const toColor = getSlideColor(directTransition.toSlide);
+      targetColor.current
+        .copy(fromColor)
+        .lerp(toColor, directTransition.progress);
+    } else {
+      // Find the dominant morphed card and blend WebGL clear color toward its bgColor
+      let maxMorph = 0;
+      let dominantColor = galleryColor;
+
+      for (let i = 0; i < PAGES.length; i++) {
+        const m = computeCardMorph(scrollProgress, i);
+        if (m > maxMorph) {
+          maxMorph = m;
+          dominantColor = pageColors[i];
+        }
       }
-    }
 
-    targetColor.current.copy(galleryColor).lerp(dominantColor, maxMorph);
+      targetColor.current.copy(galleryColor).lerp(dominantColor, maxMorph);
+    }
 
     const alpha = 1 - Math.exp(-8 * delta);
     bgRef.current.lerp(targetColor.current, alpha);

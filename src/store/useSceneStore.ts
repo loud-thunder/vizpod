@@ -1,6 +1,13 @@
 import { create } from "zustand";
 import { PAGES, getPageIndexBySlug } from "@/config/pages";
 
+export interface DirectTransition {
+  fromSlide: number;
+  toSlide: number;
+  /** Normalized eased progress [0..1] */
+  progress: number;
+}
+
 interface SceneState {
   /**
    * Normalized scroll progress:
@@ -10,6 +17,10 @@ interface SceneState {
    */
   scrollProgress: number;
   /**
+   * Active non-adjacent slide jump [0..1] without sweeping intermediate slides.
+   */
+  directTransition: DirectTransition | null;
+  /**
    * Horizontal carousel pan in gallery mode [-1..1]:
    * -1 centers the first card, 0 centers the middle card, +1 centers the last card.
    */
@@ -17,6 +28,7 @@ interface SceneState {
   activeSlug: string | null;
   hoveredSlug: string | null;
   setScrollProgress: (progress: number) => void;
+  setDirectTransition: (transition: DirectTransition | null) => void;
   setCarouselPan: (pan: number) => void;
   nudgeCarouselPan: (delta: number) => void;
   setActiveSlug: (slug: string | null) => void;
@@ -26,6 +38,7 @@ interface SceneState {
 
 export const useSceneStore = create<SceneState>((set) => ({
   scrollProgress: 0,
+  directTransition: null,
   carouselPan: 0,
   activeSlug: null,
   hoveredSlug: null,
@@ -34,6 +47,8 @@ export const useSceneStore = create<SceneState>((set) => ({
     const clamped = Math.max(0, Math.min(PAGES.length + 1, progress));
     set({ scrollProgress: clamped });
   },
+
+  setDirectTransition: (directTransition) => set({ directTransition }),
 
   setCarouselPan: (pan) => {
     const clamped = Math.max(-1, Math.min(1, pan));

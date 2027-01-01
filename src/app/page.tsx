@@ -12,16 +12,37 @@ const LOUD_THUNDER_PILLARS = [
 
 export default function GalleryHomePage() {
   const scrollProgress = useSceneStore((s) => s.scrollProgress);
+  const directTransition = useSceneStore((s) => s.directTransition);
   const nudgeCarouselPan = useSceneStore((s) => s.nudgeCarouselPan);
 
-  // Intro fades out as user scrolls 0 -> 0.55
-  const introOpacity = Math.max(0, 1 - scrollProgress * 2.2);
-  const introInteractive = introOpacity > 0.2;
+  let introOpacity: number;
+  let galleryOpacity: number;
+  let introTranslateY: number;
 
-  // Gallery fades in 0.45 -> 0.9, then out 1.15 -> 1.55
-  const galleryIn = Math.max(0, Math.min(1, (scrollProgress - 0.45) / 0.45));
-  const galleryOut = Math.max(0, Math.min(1, 1 - (scrollProgress - 1.15) * 2.5));
-  const galleryOpacity = scrollProgress <= 1.15 ? galleryIn : galleryOut;
+  if (directTransition) {
+    const { fromSlide, toSlide, progress } = directTransition;
+    const fromIntro = fromSlide === 0 ? 1 : 0;
+    const toIntro = toSlide === 0 ? 1 : 0;
+    introOpacity = fromIntro + (toIntro - fromIntro) * progress;
+
+    const fromGallery = fromSlide === 1 ? 1 : 0;
+    const toGallery = toSlide === 1 ? 1 : 0;
+    galleryOpacity = fromGallery + (toGallery - fromGallery) * progress;
+
+    introTranslateY = -(1 - introOpacity) * 24;
+  } else {
+    // Intro fades out as user scrolls 0 -> 0.55
+    introOpacity = Math.max(0, 1 - scrollProgress * 2.2);
+
+    // Gallery fades in 0.45 -> 0.9, then out 1.15 -> 1.55
+    const galleryIn = Math.max(0, Math.min(1, (scrollProgress - 0.45) / 0.45));
+    const galleryOut = Math.max(0, Math.min(1, 1 - (scrollProgress - 1.15) * 2.5));
+    galleryOpacity = scrollProgress <= 1.15 ? galleryIn : galleryOut;
+
+    introTranslateY = Math.min(0, -scrollProgress * 48);
+  }
+
+  const introInteractive = introOpacity > 0.2;
   const galleryInteractive = galleryOpacity > 0.2;
 
   return (
@@ -32,7 +53,7 @@ export default function GalleryHomePage() {
         className="absolute inset-0 flex flex-col items-center justify-center px-6 pt-16 pb-44 md:pb-52 text-center transition-opacity duration-300"
         style={{
           opacity: introOpacity,
-          transform: `translateY(${Math.min(0, -scrollProgress * 48)}px)`,
+          transform: `translateY(${introTranslateY}px)`,
         }}
       >
         <div
