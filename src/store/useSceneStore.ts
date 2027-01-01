@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { PAGES, getPageIndexBySlug } from "@/config/pages";
 
+export type TransitionPhase = "idle" | "fading-out" | "background" | "fading-in";
+
 export interface DirectTransition {
   fromSlide: number;
   toSlide: number;
@@ -20,6 +22,8 @@ interface SceneState {
    * Active non-adjacent slide jump [0..1] without sweeping intermediate slides.
    */
   directTransition: DirectTransition | null;
+  transitionPhase: TransitionPhase;
+  contentOpacity: number;
   /**
    * Horizontal carousel pan in gallery mode [-1..1]:
    * -1 centers the first card, 0 centers the middle card, +1 centers the last card.
@@ -29,6 +33,8 @@ interface SceneState {
   hoveredSlug: string | null;
   setScrollProgress: (progress: number) => void;
   setDirectTransition: (transition: DirectTransition | null) => void;
+  setTransitionPhase: (phase: TransitionPhase) => void;
+  setContentOpacity: (opacity: number) => void;
   setCarouselPan: (pan: number) => void;
   nudgeCarouselPan: (delta: number) => void;
   setActiveSlug: (slug: string | null) => void;
@@ -39,6 +45,8 @@ interface SceneState {
 export const useSceneStore = create<SceneState>((set) => ({
   scrollProgress: 0,
   directTransition: null,
+  transitionPhase: "idle",
+  contentOpacity: 1,
   carouselPan: 0,
   activeSlug: null,
   hoveredSlug: null,
@@ -49,6 +57,13 @@ export const useSceneStore = create<SceneState>((set) => ({
   },
 
   setDirectTransition: (directTransition) => set({ directTransition }),
+
+  setTransitionPhase: (transitionPhase) => set({ transitionPhase }),
+
+  setContentOpacity: (contentOpacity) => {
+    const clamped = Math.max(0, Math.min(1, contentOpacity));
+    set({ contentOpacity: clamped });
+  },
 
   setCarouselPan: (pan) => {
     const clamped = Math.max(-1, Math.min(1, pan));

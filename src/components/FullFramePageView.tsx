@@ -1,15 +1,15 @@
 "use client";
 
 import { PageConfig, PAGES, getPageIndexBySlug } from "@/config/pages";
+import { useSceneStore } from "@/store/useSceneStore";
 import { scrollToProgress } from "./ScrollSyncManager";
-import { useRouter } from "next/navigation";
 
 interface FullFramePageViewProps {
   page: PageConfig;
 }
 
 export function FullFramePageView({ page }: FullFramePageViewProps) {
-  const router = useRouter();
+  const contentOpacity = useSceneStore((s) => s.contentOpacity);
   const idx = getPageIndexBySlug(page.slug);
   const prevPage = idx > 0 ? PAGES[idx - 1] : null;
   const nextPage = idx < PAGES.length - 1 ? PAGES[idx + 1] : null;
@@ -22,18 +22,21 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
   const navigateTo = (target: PageConfig | null) => {
     if (!target) {
       scrollToProgress(1);
-      router.push("/", { scroll: false });
       return;
     }
     const targetIdx = getPageIndexBySlug(target.slug);
     scrollToProgress(targetIdx + 2);
-    router.push(`/pages/${target.slug}`, { scroll: false });
   };
+
+  const isInteractive = contentOpacity > 0.2;
 
   return (
     <article
-      className="pointer-events-auto w-full max-w-5xl px-6 md:px-12 py-20 animate-in fade-in duration-500"
-      style={{ color: page.textColor }}
+      className={`w-full max-w-5xl px-6 md:px-12 py-20 will-change-[opacity] ${
+        isInteractive ? "pointer-events-auto" : "pointer-events-none"
+      }`}
+      style={{ color: page.textColor, opacity: contentOpacity }}
+      aria-hidden={!isInteractive}
     >
       <div className="flex flex-col gap-10">
         {/* Eyebrow & Hero */}

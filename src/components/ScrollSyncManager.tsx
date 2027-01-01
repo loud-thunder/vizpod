@@ -7,14 +7,22 @@ import { PAGES, getPageIndexBySlug } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
 
 const MAX_SLIDE = PAGES.length + 1;
-const TRANSITION_DURATION = 0.85;
+const INTRO_GALLERY_DURATION = 0.85;
+const FADE_OUT_MS = 200;
+const BACKGROUND_DURATION = 0.65;
+const FADE_IN_MS = 250;
 const COOLDOWN_MS = 260;
 const WHEEL_THRESHOLD = 6;
 const TOUCH_THRESHOLD = 24;
+const EASE_OUT_CUBIC = (t: number) => 1 - Math.pow(1 - t, 3);
 const EASE_OUT_EXPO = (t: number) =>
   t === 1 ? 1 : Math.min(1, 1.001 - Math.pow(2, -10 * t));
 
-type GoToSlideFn = (slide: number, immediate?: boolean) => void;
+type GoToSlideFn = (
+  slide: number,
+  immediate?: boolean,
+  skipFadeOut?: boolean
+) => void;
 
 // Global reference so HUD/cards can trigger unstoppable slide-to-slide transitions
 let goToSlideGlobal: GoToSlideFn | null = null;
@@ -23,10 +31,14 @@ function clampSlide(progress: number): number {
   return Math.max(0, Math.min(MAX_SLIDE, Math.round(progress)));
 }
 
-export function scrollToProgress(progress: number, immediate = false) {
+export function scrollToProgress(
+  progress: number,
+  immediate = false,
+  skipFadeOut = false
+) {
   const targetSlide = clampSlide(progress);
   if (goToSlideGlobal) {
-    goToSlideGlobal(targetSlide, immediate);
+    goToSlideGlobal(targetSlide, immediate, skipFadeOut);
   } else if (typeof window !== "undefined") {
     const targetY = targetSlide * window.innerHeight;
     window.scrollTo({ top: targetY, behavior: immediate ? "auto" : "smooth" });
@@ -38,6 +50,8 @@ export function ScrollSyncManager() {
   const router = useRouter();
   const setScrollProgress = useSceneStore((s) => s.setScrollProgress);
   const setDirectTransition = useSceneStore((s) => s.setDirectTransition);
+  const setTransitionPhase = useSceneStore((s) => s.setTransitionPhase);
+  const setContentOpacity = useSceneStore((s) => s.setContentOpacity);
   const setActiveSlug = useSceneStore((s) => s.setActiveSlug);
 
   const isProgrammaticRouteRef = useRef(false);
@@ -53,6 +67,12 @@ export function ScrollSyncManager() {
     toSlide: number;
     startTime: number;
   } | null>(null);
+  const phaseAnimRef = useRef<{
+    phase: "fading-out" | "fading-in";
+    fromSlide: number;
+    toSlide: number;
+    startTime: number;
+  } | null>(null);
   const cooldownUntilRef = useRef(0);
   const touchStartYRef = useRef<number | null>(null);
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -60,7 +80,7 @@ export function ScrollSyncManager() {
   // Initialize Lenis smooth scroll loop & discrete slide controller
   useEffect(() => {
     const lenis = new Lenis({
-      duration: TRANSITION_DURATION,
+      duration: INTRO_GALLERY_DURATION,
       easing: EASE_OUT_EXPO,
       // Disable free-form Lenis wheel/touch scrolling so slides never underscroll
       virtualScroll: () => false,
@@ -86,15 +106,78 @@ export function ScrollSyncManager() {
         safetyTimerRef.current = null;
       }
       directJumpRef.current = null;
+      phaseAnimRef.current = null;
       isTransitioningRef.current = false;
       currentSlideRef.current = slide;
       cooldownUntilRef.current = performance.now() + COOLDOWN_MS;
       setDirectTransition(null);
+      setTransitionPhase("idle");
+      setContentOpacity(1);
       setScrollProgress(slide);
       syncRouteForSlide(slide);
     };
 
-    const goToSlide: GoToSlideFn = (rawSlide, immediate = false) => {
+    const startFadeInPhase = (fromSlide: number, toSlide: number) => {
+      directJumpRef.current = null;
+      setDirectTransition(null);
+      setScrollProgress(toSlide);
+      setTransitionPhase("fading-in");
+      setContentOpacity(0);
+      phaseAnimRef.current = {
+        phase: "fading-in",
+        fromSlide,
+        toSlide,
+        startTime: performance.now(),
+      };
+    };
+
+    const startBackgroundPhase = (fromSlide: number, toSlide: number) => {
+      const vh = window.innerHeight || 1;
+      const targetY = toSlide * vh;
+
+      setTransitionPhase("background");
+      setContentOpacity(0);
+      syncRouteForSlide(toSlide);
+
+      // Non-adjacent jump: morph/crossfade directly without sweeping intermediate slides
+      if (Math.abs(toSlide - fromSlide) > 1) {
+        isDirectJumpSnapRef.current = true;
+        lenis.scrollTo(targetY, { immediate: true, force: true });
+        isDirectJumpSnapRef.current = false;
+
+        directJumpRef.current = {
+          fromSlide,
+          toSlide,
+          startTime: performance.now(),
+        };
+        setDirectTransition({
+          fromSlide,
+          toSlide,
+          progress: 0,
+        });
+        return;
+      }
+
+      directJumpRef.current = null;
+      setDirectTransition(null);
+
+      lenis.scrollTo(targetY, {
+        immediate: false,
+        force: true,
+        lock: true,
+        duration: BACKGROUND_DURATION,
+        easing: EASE_OUT_EXPO,
+        onComplete: () => {
+          startFadeInPhase(fromSlide, toSlide);
+        },
+      });
+    };
+
+    const goToSlide: GoToSlideFn = (
+      rawSlide,
+      immediate = false,
+      skipFadeOut = false
+    ) => {
       const targetSlide = clampSlide(rawSlide);
       const prevSlide = currentSlideRef.current;
 
@@ -119,8 +202,11 @@ export function ScrollSyncManager() {
           safetyTimerRef.current = null;
         }
         directJumpRef.current = null;
+        phaseAnimRef.current = null;
         isTransitioningRef.current = false;
         setDirectTransition(null);
+        setTransitionPhase("idle");
+        setContentOpacity(1);
         isDirectJumpSnapRef.current = true;
         lenis.scrollTo(targetY, { immediate: true, force: true });
         isDirectJumpSnapRef.current = false;
@@ -129,6 +215,40 @@ export function ScrollSyncManager() {
       }
 
       isTransitioningRef.current = true;
+
+      // Preserve existing cross-fade for Intro <-> Gallery (0 <-> 1)
+      const isIntroGalleryOnly = prevSlide <= 1 && targetSlide <= 1;
+      if (isIntroGalleryOnly) {
+        if (safetyTimerRef.current) {
+          clearTimeout(safetyTimerRef.current);
+        }
+        safetyTimerRef.current = setTimeout(() => {
+          if (isTransitioningRef.current) {
+            finishTransition(targetSlide);
+          }
+        }, INTRO_GALLERY_DURATION * 1000 + 180);
+
+        directJumpRef.current = null;
+        phaseAnimRef.current = null;
+        setDirectTransition(null);
+        setTransitionPhase("idle");
+        setContentOpacity(1);
+
+        lenis.scrollTo(targetY, {
+          immediate: false,
+          force: true,
+          lock: true,
+          duration: INTRO_GALLERY_DURATION,
+          easing: EASE_OUT_EXPO,
+          onComplete: () => {
+            finishTransition(targetSlide);
+          },
+        });
+        return;
+      }
+
+      // 3-phase sequence for transitions involving Studio slides (>= 2):
+      // 1) Fade out content -> 2) Background transition -> 3) Fade in content
       if (safetyTimerRef.current) {
         clearTimeout(safetyTimerRef.current);
       }
@@ -136,44 +256,21 @@ export function ScrollSyncManager() {
         if (isTransitioningRef.current) {
           finishTransition(targetSlide);
         }
-      }, TRANSITION_DURATION * 1000 + 180);
+      }, FADE_OUT_MS + BACKGROUND_DURATION * 1000 + FADE_IN_MS + 250);
 
-      // Non-adjacent jump: morph/crossfade directly without sweeping intermediate slides
-      if (Math.abs(targetSlide - prevSlide) > 1) {
-        const nextSlug =
-          targetSlide >= 2 ? PAGES[targetSlide - 2]?.slug ?? null : null;
-        setActiveSlug(nextSlug);
-
-        isDirectJumpSnapRef.current = true;
-        lenis.scrollTo(targetY, { immediate: true, force: true });
-        isDirectJumpSnapRef.current = false;
-
-        directJumpRef.current = {
-          fromSlide: prevSlide,
-          toSlide: targetSlide,
-          startTime: performance.now(),
-        };
-        setDirectTransition({
-          fromSlide: prevSlide,
-          toSlide: targetSlide,
-          progress: 0,
-        });
+      if (skipFadeOut) {
+        startBackgroundPhase(prevSlide, targetSlide);
         return;
       }
 
-      directJumpRef.current = null;
-      setDirectTransition(null);
-
-      lenis.scrollTo(targetY, {
-        immediate: false,
-        force: true,
-        lock: true,
-        duration: TRANSITION_DURATION,
-        easing: EASE_OUT_EXPO,
-        onComplete: () => {
-          finishTransition(targetSlide);
-        },
-      });
+      setTransitionPhase("fading-out");
+      setContentOpacity(1);
+      phaseAnimRef.current = {
+        phase: "fading-out",
+        fromSlide: prevSlide,
+        toSlide: targetSlide,
+        startTime: performance.now(),
+      };
     };
 
     goToSlideGlobal = goToSlide;
@@ -182,15 +279,35 @@ export function ScrollSyncManager() {
     function raf(time: number) {
       lenis.raf(time);
 
+      const pa = phaseAnimRef.current;
+      if (pa) {
+        const now = performance.now();
+        if (pa.phase === "fading-out") {
+          const rawT = Math.max(0, Math.min(1, (now - pa.startTime) / FADE_OUT_MS));
+          setContentOpacity(1 - EASE_OUT_CUBIC(rawT));
+          if (rawT >= 1) {
+            phaseAnimRef.current = null;
+            startBackgroundPhase(pa.fromSlide, pa.toSlide);
+          }
+        } else if (pa.phase === "fading-in") {
+          const rawT = Math.max(0, Math.min(1, (now - pa.startTime) / FADE_IN_MS));
+          setContentOpacity(EASE_OUT_CUBIC(rawT));
+          if (rawT >= 1) {
+            phaseAnimRef.current = null;
+            finishTransition(pa.toSlide);
+          }
+        }
+      }
+
       const dj = directJumpRef.current;
       if (dj) {
         const elapsed =
-          (performance.now() - dj.startTime) / (TRANSITION_DURATION * 1000);
+          (performance.now() - dj.startTime) / (BACKGROUND_DURATION * 1000);
         const rawT = Math.max(0, Math.min(1, elapsed));
         const easedT = EASE_OUT_EXPO(rawT);
 
         if (rawT >= 1) {
-          finishTransition(dj.toSlide);
+          startFadeInPhase(dj.fromSlide, dj.toSlide);
         } else {
           setDirectTransition({
             fromSlide: dj.fromSlide,
@@ -212,8 +329,11 @@ export function ScrollSyncManager() {
       const progress = scroll / vh;
       setScrollProgress(progress);
 
-      // Only sync route once close to the target slide (prevents intermediate route thrashing)
-      if (Math.abs(progress - targetSlideRef.current) < 0.35) {
+      // For Intro <-> Gallery, sync route once close to target slide
+      if (
+        useSceneStore.getState().transitionPhase === "idle" &&
+        Math.abs(progress - targetSlideRef.current) < 0.35
+      ) {
         syncRouteForSlide(targetSlideRef.current);
       }
     });
@@ -314,6 +434,7 @@ export function ScrollSyncManager() {
         safetyTimerRef.current = null;
       }
       directJumpRef.current = null;
+      phaseAnimRef.current = null;
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
@@ -323,7 +444,14 @@ export function ScrollSyncManager() {
       goToSlideGlobal = null;
       lenis.destroy();
     };
-  }, [router, setActiveSlug, setDirectTransition, setScrollProgress]);
+  }, [
+    router,
+    setActiveSlug,
+    setContentOpacity,
+    setDirectTransition,
+    setScrollProgress,
+    setTransitionPhase,
+  ]);
 
   // Sync incoming URL changes (deep-links, back/forward, Link clicks) to slide position
   useEffect(() => {
@@ -344,7 +472,11 @@ export function ScrollSyncManager() {
         if (!initializedRef.current) {
           setScrollProgress(targetSlide);
         }
-        scrollToProgress(targetSlide, !initializedRef.current);
+        scrollToProgress(
+          targetSlide,
+          !initializedRef.current,
+          initializedRef.current
+        );
       }
     } else {
       lastSyncedSlugRef.current = null;
@@ -354,7 +486,11 @@ export function ScrollSyncManager() {
         if (!initializedRef.current) {
           setScrollProgress(fallbackSlide);
         }
-        scrollToProgress(fallbackSlide, !initializedRef.current);
+        scrollToProgress(
+          fallbackSlide,
+          !initializedRef.current,
+          initializedRef.current
+        );
       }
     }
 
