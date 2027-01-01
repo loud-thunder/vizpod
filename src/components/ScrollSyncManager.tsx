@@ -11,7 +11,7 @@ let lenisInstance: Lenis | null = null;
 let programmaticTargetProgress: number | null = null;
 
 export function scrollToProgress(progress: number, immediate = false) {
-  const clamped = Math.max(0, Math.min(PAGES.length, progress));
+  const clamped = Math.max(0, Math.min(PAGES.length + 1, progress));
   programmaticTargetProgress = immediate ? null : clamped;
   const targetY = clamped * window.innerHeight;
   if (lenisInstance) {
@@ -61,10 +61,10 @@ export function ScrollSyncManager() {
         }
       }
 
-      // Determine if scroll is within a card's full-frame threshold
+      // Determine if scroll is within a card's full-frame threshold (offset by 2: 0=Intro, 1=Gallery)
       let nextSlug: string | null = null;
       for (let i = 0; i < PAGES.length; i++) {
-        if (Math.abs(progress - (i + 1)) < 0.32) {
+        if (Math.abs(progress - (i + 2)) < 0.32) {
           nextSlug = PAGES[i].slug;
           break;
         }
@@ -103,13 +103,15 @@ export function ScrollSyncManager() {
     if (slug && idx !== -1) {
       lastSyncedSlugRef.current = slug;
       setActiveSlug(slug);
-      setScrollProgress(idx + 1);
-      scrollToProgress(idx + 1, !initializedRef.current);
+      setScrollProgress(idx + 2);
+      scrollToProgress(idx + 2, !initializedRef.current);
     } else {
       lastSyncedSlugRef.current = null;
       setActiveSlug(null);
-      setScrollProgress(0);
-      scrollToProgress(0, !initializedRef.current);
+      if (programmaticTargetProgress === null) {
+        setScrollProgress(0);
+        scrollToProgress(0, !initializedRef.current);
+      }
     }
 
     initializedRef.current = true;

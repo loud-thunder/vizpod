@@ -19,11 +19,11 @@ interface MorphCardMeshProps {
 }
 
 /**
- * Computes the morph factor [0..1] for card `index` given normalized scrollProgress [0..N].
- * At scrollProgress = index + 1, morph is 1.0 (full-frame).
+ * Computes the morph factor [0..1] for card `index` given normalized scrollProgress [0..N+1].
+ * 0 = Intro, 1 = Gallery Arc, index + 2 = Card `index` morphed to full-frame.
  */
 export function computeCardMorph(scrollProgress: number, index: number): number {
-  const target = index + 1;
+  const target = index + 2;
   const dist = Math.abs(scrollProgress - target);
   if (dist >= 0.65) return 0;
   // Smoothstep falloff across [0..0.65]
@@ -91,14 +91,21 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const cardH = cardW * 1.38;
     const spacing = isCompact ? cardW * 1.05 : 2.12;
 
+    // Intro-to-Gallery reveal [0..1]: at 0 cards peek at the bottom edge; at 1 they sit in center arc
+    const galleryReveal = THREE.MathUtils.smoothstep(scrollProgress, 0, 1);
+    const introOffsetY = THREE.MathUtils.lerp(-viewport.height * 0.56, 0, galleryReveal);
+    const introOffsetZ = THREE.MathUtils.lerp(-0.9, 0, galleryReveal);
+
     // Gallery arc transform relative to current carousel center
     const arcX = relOffset * spacing;
     const arcY =
       Math.sin(relOffset * 0.35) * 0.1 +
-      hoverRef.current * 0.16 * (1 - m);
+      hoverRef.current * 0.16 * (1 - m) +
+      introOffsetY;
     const arcZ =
-      -Math.abs(relOffset) * 0.42 -
-      (scrollProgress > 0.2 ? 0.8 * (1 - m) : 0);
+      -Math.abs(relOffset) * 0.42 +
+      introOffsetZ -
+      (scrollProgress > 1.2 ? 0.8 * (1 - m) : 0);
     const arcRotY = THREE.MathUtils.clamp(-relOffset * 0.13, -0.75, 0.75);
     const arcRotX = hoverRef.current * -0.06 * (1 - m);
 
@@ -145,7 +152,8 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
       if (otherM > maxAnyMorph) maxAnyMorph = otherM;
     }
 
-    const labelOpacity = Math.max(0, 1 - maxAnyMorph * 3.5);
+    const introLabelFade = THREE.MathUtils.smoothstep(scrollProgress, 0.35, 0.9);
+    const labelOpacity = Math.max(0, 1 - maxAnyMorph * 3.5) * introLabelFade;
     if (labelOpacity > 0.01) {
       projVec.copy(mesh.position).project(camera);
       const screenX = (projVec.x * 0.5 + 0.5) * size.width;
