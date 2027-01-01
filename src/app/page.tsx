@@ -50,7 +50,7 @@ export default function GalleryHomePage() {
       {/* 00: Loud Thunder Editorial Intro */}
       <section
         aria-hidden={!introInteractive}
-        className="absolute inset-0 flex flex-col items-center justify-center px-6 pt-16 pb-44 md:pb-52 text-center transition-opacity duration-300"
+        className="absolute inset-0 flex flex-col items-center justify-center px-6 pt-16 pb-16 text-center transition-opacity duration-300"
         style={{
           opacity: introOpacity,
           transform: `translateY(${introTranslateY}px)`,
@@ -94,15 +94,6 @@ export default function GalleryHomePage() {
             >
               Explore 11 Studios ↓
             </button>
-
-            <a
-              href="https://github.com/loud-thunder"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-full border border-black/25 bg-black/[0.05] px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] transition-colors hover:bg-black/15"
-            >
-              github.com/loud-thunder ↗
-            </a>
           </div>
         </div>
       </section>

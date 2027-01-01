@@ -91,7 +91,7 @@ export function HudOverlay() {
           {activePage
             ? `${activePage.number} / ${String(PAGES.length).padStart(2, "0")} — ${activePage.title}`
             : isIntro
-              ? "Intro — Loud Thunder"
+              ? null
               : `00 / ${String(PAGES.length).padStart(2, "0")} — Studios Gallery`}
         </div>
 
