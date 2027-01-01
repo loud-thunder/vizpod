@@ -8,9 +8,16 @@ interface SceneState {
    * 1..PAGES.length = Card i morphed to full-frame
    */
   scrollProgress: number;
+  /**
+   * Horizontal carousel pan in gallery mode [-1..1]:
+   * -1 centers the first card, 0 centers the middle card, +1 centers the last card.
+   */
+  carouselPan: number;
   activeSlug: string | null;
   hoveredSlug: string | null;
   setScrollProgress: (progress: number) => void;
+  setCarouselPan: (pan: number) => void;
+  nudgeCarouselPan: (delta: number) => void;
   setActiveSlug: (slug: string | null) => void;
   setHoveredSlug: (slug: string | null) => void;
   jumpToSlug: (slug: string | null) => void;
@@ -18,6 +25,7 @@ interface SceneState {
 
 export const useSceneStore = create<SceneState>((set) => ({
   scrollProgress: 0,
+  carouselPan: 0,
   activeSlug: null,
   hoveredSlug: null,
 
@@ -25,6 +33,16 @@ export const useSceneStore = create<SceneState>((set) => ({
     const clamped = Math.max(0, Math.min(PAGES.length, progress));
     set({ scrollProgress: clamped });
   },
+
+  setCarouselPan: (pan) => {
+    const clamped = Math.max(-1, Math.min(1, pan));
+    set({ carouselPan: clamped });
+  },
+
+  nudgeCarouselPan: (delta) =>
+    set((state) => ({
+      carouselPan: Math.max(-1, Math.min(1, state.carouselPan + delta)),
+    })),
 
   setActiveSlug: (slug) => set({ activeSlug: slug }),
 

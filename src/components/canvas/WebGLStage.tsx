@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { GALLERY_BG_COLOR, PAGES } from "@/config/pages";
@@ -44,9 +44,32 @@ function SceneBackgroundSync() {
 
 export function WebGLStage() {
   const activeSlug = useSceneStore((s) => s.activeSlug);
+  const setCarouselPan = useSceneStore((s) => s.setCarouselPan);
+  const nudgeCarouselPan = useSceneStore((s) => s.nudgeCarouselPan);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (useSceneStore.getState().activeSlug) return;
+      if (e.key === "ArrowLeft") {
+        nudgeCarouselPan(-0.22);
+      } else if (e.key === "ArrowRight") {
+        nudgeCarouselPan(0.22);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [nudgeCarouselPan]);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (activeSlug) return;
+    const normX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    // Slight overdrive (1.15x) so edge cards center comfortably before cursor hits screen edge
+    setCarouselPan(normX * 1.15);
+  };
 
   return (
     <div
+      onPointerMove={handlePointerMove}
       className={`fixed inset-0 z-0 transition-opacity ${
         activeSlug ? "pointer-events-none" : "pointer-events-auto"
       }`}

@@ -70,8 +70,8 @@ export function HudOverlay() {
       <div className="flex items-center justify-between">
         <div className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-60">
           {activePage
-            ? `${activePage.number} / 0${PAGES.length} — ${activePage.title}`
-            : `00 / 0${PAGES.length} — Overview`}
+            ? `${activePage.number} / ${String(PAGES.length).padStart(2, "0")} — ${activePage.title}`
+            : `00 / ${String(PAGES.length).padStart(2, "0")} — Overview`}
         </div>
 
         <nav

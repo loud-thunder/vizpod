@@ -38,14 +38,19 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
       <div className="flex flex-col gap-10">
         {/* Eyebrow & Hero */}
         <div className="space-y-4">
-          <div className="flex items-center gap-3 font-mono text-xs uppercase tracking-[0.22em] opacity-80">
+          <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-[0.22em] opacity-85">
             <span
               className="inline-block h-2 w-2 rounded-full"
               style={{ backgroundColor: page.accentColor }}
             />
             <span>{page.number}</span>
-            <span>/</span>
+            <span className="opacity-50">/</span>
             <span>{page.category}</span>
+            <span
+              className={`ml-1 rounded-full border px-2.5 py-0.5 text-[10px] tracking-[0.18em] ${cardSurface}`}
+            >
+              {page.language}
+            </span>
           </div>
 
           <h1 className="text-4xl sm:text-6xl md:text-7xl font-semibold tracking-tight leading-[1.02]">
@@ -98,14 +103,25 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
         </div>
 
         {/* Footer Page Navigation */}
-        <div className="flex items-center justify-between pt-2">
-          <button
-            type="button"
-            onClick={() => navigateTo(prevPage)}
-            className={`rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] transition-transform hover:scale-105 ${cardSurface}`}
-          >
-            {prevPage ? `← ${prevPage.title}` : "← Back to Gallery"}
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => navigateTo(prevPage)}
+              className={`rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] transition-transform hover:scale-105 ${cardSurface}`}
+            >
+              {prevPage ? `← ${prevPage.title}` : "← Back to Gallery"}
+            </button>
+
+            <a
+              href={page.githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] transition-transform hover:scale-105 ${cardSurface}`}
+            >
+              View on GitHub ↗
+            </a>
+          </div>
 
           {nextPage ? (
             <button
