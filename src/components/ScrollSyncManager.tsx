@@ -7,10 +7,10 @@ import { PAGES, getPageIndexBySlug } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
 
 const MAX_SLIDE = PAGES.length + 1;
-const TRANSITION_DURATION = 1.05;
+const TRANSITION_DURATION = 0.85;
 const COOLDOWN_MS = 260;
-const WHEEL_THRESHOLD = 12;
-const TOUCH_THRESHOLD = 36;
+const WHEEL_THRESHOLD = 6;
+const TOUCH_THRESHOLD = 24;
 const EASE_OUT_EXPO = (t: number) =>
   t === 1 ? 1 : Math.min(1, 1.001 - Math.pow(2, -10 * t));
 
