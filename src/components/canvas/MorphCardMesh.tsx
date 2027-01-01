@@ -1,0 +1,185 @@
+"use client";
+
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
+import { useFrame, useThree } from "@react-three/fiber";
+import { damp, damp3, dampE } from "maath/easing";
+import { useRouter } from "next/navigation";
+import { PageConfig, PAGES } from "@/config/pages";
+import { useSceneStore } from "@/store/useSceneStore";
+import {
+  cardMorphVertexShader,
+  cardMorphFragmentShader,
+} from "@/shaders/cardMorphShader";
+import { updateCardLabelDOM } from "./cardLabelRegistry";
+
+interface MorphCardMeshProps {
+  page: PageConfig;
+  index: number;
+}
+
+/**
+ * Computes the morph factor [0..1] for card `index` given normalized scrollProgress [0..N].
+ * At scrollProgress = index + 1, morph is 1.0 (full-frame).
+ */
+export function computeCardMorph(scrollProgress: number, index: number): number {
+  const target = index + 1;
+  const dist = Math.abs(scrollProgress - target);
+  if (dist >= 0.65) return 0;
+  // Smoothstep falloff across [0..0.65]
+  const t = 1 - dist / 0.65;
+  return t * t * (3 - 2 * t);
+}
+
+export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
+  const router = useRouter();
+  const meshRef = useRef<THREE.Mesh>(null);
+  const projVec = useMemo(() => new THREE.Vector3(), []);
+  const morphRef = useRef(0);
+  const hoverRef = useRef(0);
+
+  const { viewport, camera, size } = useThree();
+
+  const hoveredSlug = useSceneStore((s) => s.hoveredSlug);
+  const setHoveredSlug = useSceneStore((s) => s.setHoveredSlug);
+  const jumpToSlug = useSceneStore((s) => s.jumpToSlug);
+
+  const isHovered = hoveredSlug === page.slug;
+
+  const uniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color(page.bgColor) },
+      uSecondaryColor: { value: new THREE.Color(page.secondaryColor) },
+      uAccentColor: { value: new THREE.Color(page.accentColor) },
+      uMorph: { value: 0 },
+      uHover: { value: 0 },
+      uRadius: { value: 0.06 },
+      uAspect: { value: 0.72 },
+      uTime: { value: 0 },
+    }),
+    [page.bgColor, page.secondaryColor, page.accentColor]
+  );
+
+  useFrame((state, delta) => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+
+    const scrollProgress = useSceneStore.getState().scrollProgress;
+    const targetMorph = computeCardMorph(scrollProgress, index);
+
+    // Smoothly damp morph & hover
+    morphRef.current = THREE.MathUtils.damp(
+      morphRef.current,
+      targetMorph,
+      7,
+      delta
+    );
+    const m = morphRef.current;
+
+    damp(hoverRef, "current", isHovered ? 1 : 0, 0.15, delta);
+
+    // Determine card dimensions in gallery arc (responsive to viewport)
+    const total = PAGES.length;
+    const arcOffset = index - (total - 1) / 2;
+    const isCompact = viewport.width < 7;
+    const cardW = isCompact ? Math.min(1.45, viewport.width * 0.34) : 1.78;
+    const cardH = cardW * 1.38;
+    const spacing = isCompact ? cardW * 0.92 : 2.15;
+
+    // Gallery arc transform
+    const arcX = arcOffset * spacing;
+    const arcY =
+      Math.sin(arcOffset * 0.45) * 0.12 +
+      hoverRef.current * 0.16 * (1 - m);
+    const arcZ = -Math.abs(arcOffset) * 0.55 - (scrollProgress > 0.2 ? 0.8 * (1 - m) : 0);
+    const arcRotY = -arcOffset * 0.17;
+    const arcRotX = hoverRef.current * -0.06 * (1 - m);
+
+    // Full-frame transform at z = 0.5
+    const fullZ = 0.5;
+    const fullVp = viewport.getCurrentViewport(
+      camera,
+      new THREE.Vector3(0, 0, fullZ)
+    );
+    const fullW = fullVp.width * 1.03;
+    const fullH = fullVp.height * 1.03;
+
+    // Interpolate position, rotation, and scale
+    const targetX = THREE.MathUtils.lerp(arcX, 0, m);
+    const targetY = THREE.MathUtils.lerp(arcY, 0, m);
+    const targetZ = THREE.MathUtils.lerp(arcZ, fullZ, m);
+
+    const targetScaleX = THREE.MathUtils.lerp(cardW, fullW, m);
+    const targetScaleY = THREE.MathUtils.lerp(cardH, fullH, m);
+
+    const targetRotX = THREE.MathUtils.lerp(arcRotX, 0, m);
+    const targetRotY = THREE.MathUtils.lerp(arcRotY, 0, m);
+
+    damp3(mesh.position, [targetX, targetY, targetZ], 0.12, delta);
+    damp3(mesh.scale, [targetScaleX, targetScaleY, 1], 0.12, delta);
+    dampE(mesh.rotation, [targetRotX, targetRotY, 0], 0.12, delta);
+
+    // Render priority: morphed or hovered cards render on top
+    mesh.renderOrder = Math.round(m * 100 + hoverRef.current * 10);
+
+    // Update shader uniforms
+    const mat = mesh.material as THREE.ShaderMaterial;
+    mat.uniforms.uMorph.value = m;
+    mat.uniforms.uHover.value = hoverRef.current;
+    mat.uniforms.uRadius.value = THREE.MathUtils.lerp(0.055, 0.0, m);
+    mat.uniforms.uAspect.value = targetScaleX / Math.max(0.001, targetScaleY);
+    mat.uniforms.uTime.value = state.clock.elapsedTime;
+
+    // Project 3D card center to 2D screen coordinates for crisp DOM label
+    // Fade ALL gallery labels out whenever any card is morphing into full-frame
+    let maxAnyMorph = m;
+    for (let i = 0; i < PAGES.length; i++) {
+      const otherM = computeCardMorph(scrollProgress, i);
+      if (otherM > maxAnyMorph) maxAnyMorph = otherM;
+    }
+
+    const labelOpacity = Math.max(0, 1 - maxAnyMorph * 3.5);
+    if (labelOpacity > 0.01) {
+      projVec.copy(mesh.position).project(camera);
+      const screenX = (projVec.x * 0.5 + 0.5) * size.width;
+      const screenY = (-projVec.y * 0.5 + 0.5) * size.height;
+      const labelScale = isCompact ? 0.78 : 1.0;
+      updateCardLabelDOM(page.slug, screenX, screenY, labelScale, labelOpacity);
+    } else {
+      updateCardLabelDOM(page.slug, 0, 0, 1, 0);
+    }
+  });
+
+  const handleClick = (e: { stopPropagation: () => void }) => {
+    e.stopPropagation();
+    jumpToSlug(page.slug);
+    router.push(`/pages/${page.slug}`);
+  };
+
+  return (
+    <mesh
+      ref={meshRef}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHoveredSlug(page.slug);
+        document.body.style.cursor = "pointer";
+      }}
+      onPointerOut={() => {
+        if (useSceneStore.getState().hoveredSlug === page.slug) {
+          setHoveredSlug(null);
+        }
+        document.body.style.cursor = "auto";
+      }}
+      onClick={handleClick}
+    >
+      <planeGeometry args={[1, 1, 32, 32]} />
+      <shaderMaterial
+        vertexShader={cardMorphVertexShader}
+        fragmentShader={cardMorphFragmentShader}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
