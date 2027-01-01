@@ -8,6 +8,34 @@ import { useSceneStore } from "@/store/useSceneStore";
 import { MorphCardMesh, computeCardMorph } from "./MorphCardMesh";
 import { cardLabelRefs } from "./cardLabelRegistry";
 
+// @react-three/fiber v9.8.2 still instantiates THREE.Clock internally, which
+// three@0.183+ logs as deprecated. Filter only that internal warning until R3F
+// migrates to THREE.Timer.
+const DEPRECATED_CLOCK_WARNING =
+  "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.";
+
+type ThreeConsoleFn = ((
+  type: "log" | "warn" | "error",
+  message: string,
+  ...params: unknown[]
+) => void) & { __isClockFilter?: boolean };
+
+const prevThreeConsoleFn = THREE.getConsoleFunction() as ThreeConsoleFn | null;
+if (!prevThreeConsoleFn?.__isClockFilter) {
+  const filteredThreeConsoleFn: ThreeConsoleFn = Object.assign(
+    (type: "log" | "warn" | "error", message: string, ...params: unknown[]) => {
+      if (type === "warn" && message === DEPRECATED_CLOCK_WARNING) return;
+      if (prevThreeConsoleFn) {
+        prevThreeConsoleFn(type, message, ...params);
+      } else {
+        console[type](message, ...params);
+      }
+    },
+    { __isClockFilter: true }
+  );
+  THREE.setConsoleFunction(filteredThreeConsoleFn);
+}
+
 function SceneBackgroundSync() {
   const bgRef = useRef<THREE.Color>(null);
   const targetColor = useRef(new THREE.Color(GALLERY_BG_COLOR));
