@@ -412,6 +412,24 @@ export function ScrollSyncManager() {
         if (!isTransitioningRef.current) {
           goToSlide(currentSlideRef.current - 1);
         }
+      } else if (e.key === "ArrowRight" && currentSlideRef.current >= 2) {
+        e.preventDefault();
+        if (
+          !isTransitioningRef.current &&
+          performance.now() >= cooldownUntilRef.current &&
+          currentSlideRef.current < MAX_SLIDE
+        ) {
+          goToSlide(currentSlideRef.current + 1);
+        }
+      } else if (e.key === "ArrowLeft" && currentSlideRef.current >= 2) {
+        e.preventDefault();
+        if (
+          !isTransitioningRef.current &&
+          performance.now() >= cooldownUntilRef.current &&
+          currentSlideRef.current > 2
+        ) {
+          goToSlide(currentSlideRef.current - 1);
+        }
       }
     };
 
