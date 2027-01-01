@@ -67,21 +67,37 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const { scrollProgress, directTransition, carouselPan, contentOpacity } =
       useSceneStore.getState();
 
+    const isIncoming = directTransition?.toSlide === index + 2;
+    const isOutgoing = directTransition?.fromSlide === index + 2;
+    const isSlideToSlideDirect = Boolean(
+      directTransition &&
+        directTransition.fromSlide >= 2 &&
+        directTransition.toSlide >= 2
+    );
+
     const targetMorph = directTransition
-      ? THREE.MathUtils.lerp(
-          computeCardMorph(directTransition.fromSlide, index),
-          computeCardMorph(directTransition.toSlide, index),
-          directTransition.progress
-        )
+      ? isSlideToSlideDirect
+        ? isIncoming || isOutgoing
+          ? 1
+          : 0
+        : THREE.MathUtils.lerp(
+            computeCardMorph(directTransition.fromSlide, index),
+            computeCardMorph(directTransition.toSlide, index),
+            directTransition.progress
+          )
       : computeCardMorph(scrollProgress, index);
 
     // Smoothly damp morph, hover, and horizontal carousel pan
-    morphRef.current = THREE.MathUtils.damp(
-      morphRef.current,
-      targetMorph,
-      7,
-      delta
-    );
+    if (isSlideToSlideDirect && (isIncoming || isOutgoing)) {
+      morphRef.current = 1;
+    } else {
+      morphRef.current = THREE.MathUtils.damp(
+        morphRef.current,
+        targetMorph,
+        7,
+        delta
+      );
+    }
     const m = morphRef.current;
 
     damp(hoverRef, "current", isHovered ? 1 : 0, 0.15, delta);
@@ -106,7 +122,13 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
           directTransition.progress
         )
       : THREE.MathUtils.smoothstep(scrollProgress, 0, 1);
-    const cardOpacity = THREE.MathUtils.smoothstep(galleryReveal, 0.15, 0.75);
+    const cardOpacity = isSlideToSlideDirect
+      ? isIncoming
+        ? directTransition!.progress
+        : isOutgoing
+          ? 1
+          : 0
+      : THREE.MathUtils.smoothstep(galleryReveal, 0.15, 0.75);
     const introOffsetY = THREE.MathUtils.lerp(-viewport.height * 0.72, 0, galleryReveal);
     const introOffsetZ = THREE.MathUtils.lerp(-0.9, 0, galleryReveal);
 
@@ -166,8 +188,6 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     dampE(mesh.rotation, [targetRotX, targetRotY, 0], 0.12, delta);
 
     // Render priority: incoming card renders cleanly above outgoing card during cross-morph
-    const isIncoming = directTransition?.toSlide === index + 2;
-    const isOutgoing = directTransition?.fromSlide === index + 2;
     if (isIncoming) {
       mesh.renderOrder = 200 + Math.round(m * 100);
     } else if (isOutgoing) {

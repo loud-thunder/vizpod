@@ -139,8 +139,10 @@ export function ScrollSyncManager() {
       setContentOpacity(0);
       syncRouteForSlide(toSlide);
 
-      // Non-adjacent jump: morph/crossfade directly without sweeping intermediate slides
-      if (Math.abs(toSlide - fromSlide) > 1) {
+      const isSlideToSlide = fromSlide >= 2 && toSlide >= 2;
+      // Direct crossfade for any slide-to-slide transition (adjacent or non-adjacent)
+      // and non-adjacent jumps (e.g. Gallery <-> distant slide)
+      if (isSlideToSlide || Math.abs(toSlide - fromSlide) > 1) {
         isDirectJumpSnapRef.current = true;
         lenis.scrollTo(targetY, { immediate: true, force: true });
         isDirectJumpSnapRef.current = false;
