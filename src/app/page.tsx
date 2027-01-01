@@ -1,6 +1,7 @@
 "use client";
 
-import { useSceneStore } from "@/store/useSceneStore";
+import { useEffect, useRef } from "react";
+import { DirectTransition, useSceneStore } from "@/store/useSceneStore";
 import { scrollToProgress } from "@/components/ScrollSyncManager";
 
 const LOUD_THUNDER_PILLARS = [
@@ -10,56 +11,123 @@ const LOUD_THUNDER_PILLARS = [
   "Live Feedback",
 ];
 
-export default function GalleryHomePage() {
-  const scrollProgress = useSceneStore((s) => s.scrollProgress);
-  const directTransition = useSceneStore((s) => s.directTransition);
-  const nudgeCarouselPan = useSceneStore((s) => s.nudgeCarouselPan);
-
+function computeSectionState(
+  scrollProgress: number,
+  directTransition: DirectTransition | null
+) {
   let introOpacity: number;
   let galleryOpacity: number;
   let introTranslateY: number;
 
   if (directTransition) {
     const { fromSlide, toSlide, progress } = directTransition;
+    // Direct jumps use EASE_OUT_EXPO over 1.05s; settle text slightly earlier
+    // to avoid a long subpixel creep at the end of the exponential tail.
+    const settled = Math.min(1, Math.max(0, progress) / 0.96);
+
     const fromIntro = fromSlide === 0 ? 1 : 0;
     const toIntro = toSlide === 0 ? 1 : 0;
-    introOpacity = fromIntro + (toIntro - fromIntro) * progress;
+    introOpacity = fromIntro + (toIntro - fromIntro) * settled;
 
     const fromGallery = fromSlide === 1 ? 1 : 0;
     const toGallery = toSlide === 1 ? 1 : 0;
-    galleryOpacity = fromGallery + (toGallery - fromGallery) * progress;
+    galleryOpacity = fromGallery + (toGallery - fromGallery) * settled;
 
-    introTranslateY = -(1 - introOpacity) * 24;
+    const rawY = -(1 - introOpacity) * 24;
+    introTranslateY = Math.abs(rawY) < 0.05 ? 0 : rawY;
   } else {
     // Intro fades out as user scrolls 0 -> 0.55
     introOpacity = Math.max(0, 1 - scrollProgress * 2.2);
 
     // Gallery fades in 0.45 -> 0.9, then out 1.15 -> 1.55
     const galleryIn = Math.max(0, Math.min(1, (scrollProgress - 0.45) / 0.45));
-    const galleryOut = Math.max(0, Math.min(1, 1 - (scrollProgress - 1.15) * 2.5));
+    const galleryOut = Math.max(
+      0,
+      Math.min(1, 1 - (scrollProgress - 1.15) * 2.5)
+    );
     galleryOpacity = scrollProgress <= 1.15 ? galleryIn : galleryOut;
 
-    introTranslateY = Math.min(0, -scrollProgress * 48);
+    const rawY = Math.min(0, -scrollProgress * 48);
+    introTranslateY = Math.abs(rawY) < 0.05 ? 0 : rawY;
   }
 
-  const introInteractive = introOpacity > 0.2;
-  const galleryInteractive = galleryOpacity > 0.2;
+  return {
+    introOpacity,
+    galleryOpacity,
+    introTranslateY,
+    introInteractive: introOpacity > 0.2,
+    galleryInteractive: galleryOpacity > 0.2,
+  };
+}
+
+export default function GalleryHomePage() {
+  const nudgeCarouselPan = useSceneStore((s) => s.nudgeCarouselPan);
+
+  const introSectionRef = useRef<HTMLElement>(null);
+  const introInteractiveRef = useRef<HTMLDivElement>(null);
+  const gallerySectionRef = useRef<HTMLElement>(null);
+  const galleryInteractiveRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const applyState = (
+      scrollProgress: number,
+      directTransition: DirectTransition | null
+    ) => {
+      const {
+        introOpacity,
+        galleryOpacity,
+        introTranslateY,
+        introInteractive,
+        galleryInteractive,
+      } = computeSectionState(scrollProgress, directTransition);
+
+      const introEl = introSectionRef.current;
+      if (introEl) {
+        introEl.style.opacity = String(introOpacity);
+        introEl.style.transform = `translate3d(0, ${introTranslateY}px, 0)`;
+        introEl.setAttribute("aria-hidden", String(!introInteractive));
+      }
+      if (introInteractiveRef.current) {
+        introInteractiveRef.current.style.pointerEvents = introInteractive
+          ? "auto"
+          : "none";
+      }
+
+      const galleryEl = gallerySectionRef.current;
+      if (galleryEl) {
+        galleryEl.style.opacity = String(galleryOpacity);
+        galleryEl.setAttribute("aria-hidden", String(!galleryInteractive));
+      }
+      if (galleryInteractiveRef.current) {
+        galleryInteractiveRef.current.style.pointerEvents = galleryInteractive
+          ? "auto"
+          : "none";
+      }
+    };
+
+    const initial = useSceneStore.getState();
+    applyState(initial.scrollProgress, initial.directTransition);
+
+    return useSceneStore.subscribe((state, prevState) => {
+      if (
+        state.scrollProgress !== prevState.scrollProgress ||
+        state.directTransition !== prevState.directTransition
+      ) {
+        applyState(state.scrollProgress, state.directTransition);
+      }
+    });
+  }, []);
 
   return (
     <div className="pointer-events-none relative h-full w-full">
       {/* 00: Loud Thunder Editorial Intro */}
       <section
-        aria-hidden={!introInteractive}
-        className="absolute inset-0 flex flex-col items-center justify-center px-6 pt-16 pb-16 text-center transition-opacity duration-300"
-        style={{
-          opacity: introOpacity,
-          transform: `translateY(${introTranslateY}px)`,
-        }}
+        ref={introSectionRef}
+        className="absolute inset-0 flex flex-col items-center justify-center px-6 pt-16 pb-16 text-center will-change-[transform,opacity]"
       >
         <div
-          className={`max-w-3xl flex flex-col items-center ${
-            introInteractive ? "pointer-events-auto" : "pointer-events-none"
-          }`}
+          ref={introInteractiveRef}
+          className="max-w-3xl flex flex-col items-center pointer-events-auto"
         >
           <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-black/70 mb-4">
             Loud Thunder · Open Source Index
@@ -100,9 +168,8 @@ export default function GalleryHomePage() {
 
       {/* 01: 3D Cards Scroller / Gallery Arc */}
       <section
-        aria-hidden={!galleryInteractive}
-        className="absolute inset-0 flex flex-col items-center justify-between w-full h-full pt-24 md:pt-28 pb-24 px-6 text-center transition-opacity duration-300"
-        style={{ opacity: galleryOpacity }}
+        ref={gallerySectionRef}
+        className="absolute inset-0 flex flex-col items-center justify-between w-full h-full pt-24 md:pt-28 pb-24 px-6 text-center will-change-[opacity]"
       >
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-black/65 mb-3">
@@ -114,9 +181,8 @@ export default function GalleryHomePage() {
         </div>
 
         <div
-          className={`flex items-center gap-3 ${
-            galleryInteractive ? "pointer-events-auto" : "pointer-events-none"
-          }`}
+          ref={galleryInteractiveRef}
+          className="flex items-center gap-3 pointer-events-none"
         >
           <button
             type="button"
