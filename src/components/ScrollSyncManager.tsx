@@ -37,6 +37,7 @@ export function ScrollSyncManager() {
   const pathname = usePathname();
   const router = useRouter();
   const setScrollProgress = useSceneStore((s) => s.setScrollProgress);
+  const setDirectTransition = useSceneStore((s) => s.setDirectTransition);
   const setActiveSlug = useSceneStore((s) => s.setActiveSlug);
 
   const isProgrammaticRouteRef = useRef(false);
@@ -46,6 +47,12 @@ export function ScrollSyncManager() {
   const currentSlideRef = useRef(0);
   const targetSlideRef = useRef(0);
   const isTransitioningRef = useRef(false);
+  const isDirectJumpSnapRef = useRef(false);
+  const directJumpRef = useRef<{
+    fromSlide: number;
+    toSlide: number;
+    startTime: number;
+  } | null>(null);
   const cooldownUntilRef = useRef(0);
   const touchStartYRef = useRef<number | null>(null);
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,22 +85,25 @@ export function ScrollSyncManager() {
         clearTimeout(safetyTimerRef.current);
         safetyTimerRef.current = null;
       }
+      directJumpRef.current = null;
       isTransitioningRef.current = false;
       currentSlideRef.current = slide;
       cooldownUntilRef.current = performance.now() + COOLDOWN_MS;
+      setDirectTransition(null);
       setScrollProgress(slide);
       syncRouteForSlide(slide);
     };
 
     const goToSlide: GoToSlideFn = (rawSlide, immediate = false) => {
       const targetSlide = clampSlide(rawSlide);
+      const prevSlide = currentSlideRef.current;
 
       // Unstoppable transition lock: ignore new requests while a transition is in flight
       if (!immediate && isTransitioningRef.current) {
         return;
       }
 
-      if (!immediate && targetSlide === currentSlideRef.current) {
+      if (!immediate && targetSlide === prevSlide) {
         return;
       }
 
@@ -108,8 +118,12 @@ export function ScrollSyncManager() {
           clearTimeout(safetyTimerRef.current);
           safetyTimerRef.current = null;
         }
+        directJumpRef.current = null;
         isTransitioningRef.current = false;
+        setDirectTransition(null);
+        isDirectJumpSnapRef.current = true;
         lenis.scrollTo(targetY, { immediate: true, force: true });
+        isDirectJumpSnapRef.current = false;
         setScrollProgress(targetSlide);
         return;
       }
@@ -123,6 +137,32 @@ export function ScrollSyncManager() {
           finishTransition(targetSlide);
         }
       }, TRANSITION_DURATION * 1000 + 180);
+
+      // Non-adjacent jump: morph/crossfade directly without sweeping intermediate slides
+      if (Math.abs(targetSlide - prevSlide) > 1) {
+        const nextSlug =
+          targetSlide >= 2 ? PAGES[targetSlide - 2]?.slug ?? null : null;
+        setActiveSlug(nextSlug);
+
+        isDirectJumpSnapRef.current = true;
+        lenis.scrollTo(targetY, { immediate: true, force: true });
+        isDirectJumpSnapRef.current = false;
+
+        directJumpRef.current = {
+          fromSlide: prevSlide,
+          toSlide: targetSlide,
+          startTime: performance.now(),
+        };
+        setDirectTransition({
+          fromSlide: prevSlide,
+          toSlide: targetSlide,
+          progress: 0,
+        });
+        return;
+      }
+
+      directJumpRef.current = null;
+      setDirectTransition(null);
 
       lenis.scrollTo(targetY, {
         immediate: false,
@@ -141,11 +181,33 @@ export function ScrollSyncManager() {
     let rafId = 0;
     function raf(time: number) {
       lenis.raf(time);
+
+      const dj = directJumpRef.current;
+      if (dj) {
+        const elapsed =
+          (performance.now() - dj.startTime) / (TRANSITION_DURATION * 1000);
+        const rawT = Math.max(0, Math.min(1, elapsed));
+        const easedT = EASE_OUT_EXPO(rawT);
+
+        if (rawT >= 1) {
+          finishTransition(dj.toSlide);
+        } else {
+          setDirectTransition({
+            fromSlide: dj.fromSlide,
+            toSlide: dj.toSlide,
+            progress: easedT,
+          });
+        }
+      }
+
       rafId = requestAnimationFrame(raf);
     }
     rafId = requestAnimationFrame(raf);
 
     lenis.on("scroll", ({ scroll }: { scroll: number }) => {
+      if (isDirectJumpSnapRef.current || directJumpRef.current) {
+        return;
+      }
       const vh = window.innerHeight || 1;
       const progress = scroll / vh;
       setScrollProgress(progress);
@@ -251,6 +313,7 @@ export function ScrollSyncManager() {
         clearTimeout(safetyTimerRef.current);
         safetyTimerRef.current = null;
       }
+      directJumpRef.current = null;
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
@@ -260,7 +323,7 @@ export function ScrollSyncManager() {
       goToSlideGlobal = null;
       lenis.destroy();
     };
-  }, [router, setActiveSlug, setScrollProgress]);
+  }, [router, setActiveSlug, setDirectTransition, setScrollProgress]);
 
   // Sync incoming URL changes (deep-links, back/forward, Link clicks) to slide position
   useEffect(() => {

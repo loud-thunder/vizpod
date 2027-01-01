@@ -14,14 +14,20 @@ export function HudOverlay() {
   const router = useRouter();
   const activeSlug = useSceneStore((s) => s.activeSlug);
   const scrollProgress = useSceneStore((s) => s.scrollProgress);
+  const directTransition = useSceneStore((s) => s.directTransition);
   const activePage = getPageBySlug(activeSlug);
+
+  const effectiveProgress = directTransition
+    ? directTransition.toSlide
+    : scrollProgress;
 
   const isLightTheme = activePage?.themeMode === "light";
   const fgColor = activePage ? activePage.textColor : GALLERY_FG_COLOR;
   const accentColor = activePage ? activePage.accentColor : GALLERY_ACCENT_COLOR;
 
-  const isIntro = !activePage && scrollProgress < 0.5;
-  const isGallery = !activePage && scrollProgress >= 0.5 && scrollProgress < 1.5;
+  const isIntro = !activePage && effectiveProgress < 0.5;
+  const isGallery =
+    !activePage && effectiveProgress >= 0.5 && effectiveProgress < 1.5;
 
   const handleGoIntro = () => {
     scrollToProgress(0);
@@ -112,7 +118,7 @@ export function HudOverlay() {
             style={{ backgroundColor: fgColor }}
           />
           {PAGES.map((page, idx) => {
-            const isActive = Math.abs(scrollProgress - (idx + 2)) < 0.45;
+            const isActive = Math.abs(effectiveProgress - (idx + 2)) < 0.45;
             return (
               <button
                 key={page.id}
