@@ -57,6 +57,7 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
       uRadius: { value: 0.06 },
       uAspect: { value: 0.72 },
       uTime: { value: 0 },
+      uOpacity: { value: 0 },
     }),
     [page.bgColor, page.secondaryColor, page.accentColor]
   );
@@ -99,7 +100,7 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const cardH = cardW * 1.38;
     const spacing = isCompact ? cardW * 1.05 : 2.12;
 
-    // Intro-to-Gallery reveal [0..1]: at 0 cards peek at the bottom edge; at 1 they sit in center arc
+    // Intro-to-Gallery reveal [0..1]: at 0 cards are hidden below; as scrolling starts they slide up and fade in
     const galleryReveal = directTransition
       ? THREE.MathUtils.lerp(
           directTransition.fromSlide === 0 ? 0 : 1,
@@ -107,7 +108,8 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
           directTransition.progress
         )
       : THREE.MathUtils.smoothstep(scrollProgress, 0, 1);
-    const introOffsetY = THREE.MathUtils.lerp(-viewport.height * 0.56, 0, galleryReveal);
+    const cardOpacity = THREE.MathUtils.smoothstep(galleryReveal, 0.15, 0.75);
+    const introOffsetY = THREE.MathUtils.lerp(-viewport.height * 0.72, 0, galleryReveal);
     const introOffsetZ = THREE.MathUtils.lerp(-0.9, 0, galleryReveal);
 
     let maxAnyMorph = m;
@@ -176,13 +178,15 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
       mesh.renderOrder = Math.round(m * 100 + hoverRef.current * 10);
     }
 
-    // Update shader uniforms
+    // Update shader uniforms and visibility
+    mesh.visible = cardOpacity > 0.005;
     const mat = mesh.material as THREE.ShaderMaterial;
     mat.uniforms.uMorph.value = m;
     mat.uniforms.uHover.value = hoverRef.current;
     mat.uniforms.uRadius.value = THREE.MathUtils.lerp(0.055, 0.0, m);
     mat.uniforms.uAspect.value = targetScaleX / Math.max(0.001, targetScaleY);
     mat.uniforms.uTime.value = state.clock.elapsedTime;
+    mat.uniforms.uOpacity.value = cardOpacity;
 
     // Project 3D card center to 2D screen coordinates for crisp DOM label
     // Fade ALL gallery labels out whenever any card is morphing into full-frame

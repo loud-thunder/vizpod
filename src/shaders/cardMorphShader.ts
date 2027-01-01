@@ -1,6 +1,7 @@
 export const cardMorphVertexShader = /* glsl */ `
   uniform float uMorph;
   uniform float uTime;
+  uniform float uOpacity;
   uniform float uHover;
 
   varying vec2 vUv;
@@ -32,6 +33,7 @@ export const cardMorphFragmentShader = /* glsl */ `
   uniform float uRadius;
   uniform float uAspect;
   uniform float uTime;
+  uniform float uOpacity;
 
   varying vec2 vUv;
 
@@ -47,7 +49,7 @@ export const cardMorphFragmentShader = /* glsl */ `
     float dist = sdRoundedBox(centered, halfSize, uRadius);
 
     float aa = max(fwidth(dist), 0.001);
-    float alpha = 1.0 - smoothstep(-aa, aa, dist);
+    float alpha = (1.0 - smoothstep(-aa, aa, dist)) * uOpacity;
     if (alpha < 0.005) discard;
 
     // Rich surface gradient that flattens subtly as it floods the full frame
