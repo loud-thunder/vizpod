@@ -8,6 +8,15 @@ interface FullFramePageViewProps {
   page: PageConfig;
 }
 
+function getContrastTextColor(hex: string): string {
+  const clean = hex.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance > 0.45 ? "#09090B" : "#FFFFFF";
+}
+
 export function FullFramePageView({ page }: FullFramePageViewProps) {
   const contentOpacity = useSceneStore((s) => s.contentOpacity);
   const idx = getPageIndexBySlug(page.slug);
@@ -29,6 +38,7 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
   };
 
   const isInteractive = contentOpacity > 0.2;
+  const accentTextColor = getContrastTextColor(page.accentColor);
 
   return (
     <article
@@ -133,7 +143,7 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
               className="rounded-full px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] font-semibold transition-transform hover:scale-105"
               style={{
                 backgroundColor: page.accentColor,
-                color: "#09090B",
+                color: accentTextColor,
               }}
             >
               {nextPage.title} →
@@ -145,7 +155,7 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
               className="rounded-full px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] font-semibold transition-transform hover:scale-105"
               style={{
                 backgroundColor: page.accentColor,
-                color: "#09090B",
+                color: accentTextColor,
               }}
             >
               Return to Start ↑
