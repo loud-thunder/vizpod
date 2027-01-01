@@ -17,20 +17,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vizpod — Scrollable 3D Card Showcase",
+  title: "Vizpod — Loud Thunder Open Source Index",
   description:
-    "A Three.js scrollable experience with distinct pages that morph from 3D cards into full-frame views.",
+    "Programmable, LLM-driven generative art built on real-time GPU code. Explore 11 open-source creative studios from Loud Thunder.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const scrollTrackHeight = `${(PAGES.length + 1) * 100}vh`;
+  const scrollTrackHeight = `${(PAGES.length + 2) * 100}vh`;
 
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
-      <body className="bg-[#09090B] text-zinc-100 selection:bg-white/20">
+      <body className="bg-[#FACC15] text-[#09090B] selection:bg-black/15">
         {/* Persistent 3D WebGL Canvas */}
         <WebGLStage />
 

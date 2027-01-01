@@ -25,7 +25,9 @@ export interface PageConfig {
   pillars: string[];
 }
 
-export const GALLERY_BG_COLOR = "#09090B";
+export const GALLERY_BG_COLOR = "#FACC15";
+export const GALLERY_FG_COLOR = "#09090B";
+export const GALLERY_ACCENT_COLOR = "#09090B";
 
 export const PAGES: PageConfig[] = [
   {

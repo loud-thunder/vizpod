@@ -1,6 +1,11 @@
 "use client";
 
-import { PAGES, getPageBySlug } from "@/config/pages";
+import {
+  GALLERY_ACCENT_COLOR,
+  GALLERY_FG_COLOR,
+  PAGES,
+  getPageBySlug,
+} from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
 import { scrollToProgress } from "./ScrollSyncManager";
 import { useRouter } from "next/navigation";
@@ -12,17 +17,25 @@ export function HudOverlay() {
   const activePage = getPageBySlug(activeSlug);
 
   const isLightTheme = activePage?.themeMode === "light";
-  const fgColor = activePage ? activePage.textColor : "#F4F4F5";
-  const accentColor = activePage ? activePage.accentColor : "#6EE7B7";
+  const fgColor = activePage ? activePage.textColor : GALLERY_FG_COLOR;
+  const accentColor = activePage ? activePage.accentColor : GALLERY_ACCENT_COLOR;
+
+  const isIntro = !activePage && scrollProgress < 0.5;
+  const isGallery = !activePage && scrollProgress >= 0.5 && scrollProgress < 1.5;
+
+  const handleGoIntro = () => {
+    scrollToProgress(0);
+    router.push("/", { scroll: false });
+  };
 
   const handleGoGallery = () => {
-    scrollToProgress(0);
+    scrollToProgress(1);
     router.push("/", { scroll: false });
   };
 
   const handleSelectIndex = (index: number) => {
     const page = PAGES[index];
-    scrollToProgress(index + 1);
+    scrollToProgress(index + 2);
     router.push(`/pages/${page.slug}`, { scroll: false });
   };
 
@@ -35,8 +48,8 @@ export function HudOverlay() {
       <div className="flex items-center justify-between">
         <button
           type="button"
-          onClick={handleGoGallery}
-          className="pointer-events-auto group flex items-center gap-3 text-left focus:outline-none"
+          onClick={handleGoIntro}
+          className="pointer-events-auto group flex items-center gap-3 text-left focus:outline-none cursor-pointer"
         >
           <span
             className="h-2.5 w-2.5 rounded-full transition-transform duration-300 group-hover:scale-125"
@@ -60,18 +73,20 @@ export function HudOverlay() {
             ← Gallery
           </button>
         ) : (
-          <span className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-60">
-            Scroll or select a card
+          <span className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
+            {isIntro ? "Scroll to explore" : "Scroll or select a card"}
           </span>
         )}
       </div>
 
       {/* Bottom Progress & Quick Jump Dots */}
       <div className="flex items-center justify-between">
-        <div className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-60">
+        <div className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
           {activePage
             ? `${activePage.number} / ${String(PAGES.length).padStart(2, "0")} — ${activePage.title}`
-            : `00 / ${String(PAGES.length).padStart(2, "0")} — Overview`}
+            : isIntro
+              ? "Intro — Loud Thunder"
+              : `00 / ${String(PAGES.length).padStart(2, "0")} — Studios Gallery`}
         </div>
 
         <nav
@@ -80,22 +95,31 @@ export function HudOverlay() {
         >
           <button
             type="button"
+            aria-label="Loud Thunder intro"
+            onClick={handleGoIntro}
+            className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+              isIntro ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
+            }`}
+            style={{ backgroundColor: fgColor }}
+          />
+          <button
+            type="button"
             aria-label="Gallery overview"
             onClick={handleGoGallery}
-            className={`h-2 rounded-full transition-all duration-300 ${
-              scrollProgress < 0.5 ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
+            className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+              isGallery ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
             }`}
             style={{ backgroundColor: fgColor }}
           />
           {PAGES.map((page, idx) => {
-            const isActive = Math.abs(scrollProgress - (idx + 1)) < 0.45;
+            const isActive = Math.abs(scrollProgress - (idx + 2)) < 0.45;
             return (
               <button
                 key={page.id}
                 type="button"
                 aria-label={`Go to ${page.title}`}
                 onClick={() => handleSelectIndex(idx)}
-                className={`h-2 rounded-full transition-all duration-300 ${
+                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
                   isActive ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
                 }`}
                 style={{

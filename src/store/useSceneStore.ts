@@ -4,8 +4,9 @@ import { PAGES, getPageIndexBySlug } from "@/config/pages";
 interface SceneState {
   /**
    * Normalized scroll progress:
-   * 0 = Gallery Arc view
-   * 1..PAGES.length = Card i morphed to full-frame
+   * 0 = Loud Thunder Intro
+   * 1 = Gallery Arc view
+   * 2..PAGES.length + 1 = Card i morphed to full-frame
    */
   scrollProgress: number;
   /**
@@ -30,7 +31,7 @@ export const useSceneStore = create<SceneState>((set) => ({
   hoveredSlug: null,
 
   setScrollProgress: (progress) => {
-    const clamped = Math.max(0, Math.min(PAGES.length, progress));
+    const clamped = Math.max(0, Math.min(PAGES.length + 1, progress));
     set({ scrollProgress: clamped });
   },
 
@@ -50,12 +51,12 @@ export const useSceneStore = create<SceneState>((set) => ({
 
   jumpToSlug: (slug) => {
     if (!slug) {
-      set({ activeSlug: null, scrollProgress: 0 });
+      set({ activeSlug: null, scrollProgress: 1 });
       return;
     }
     const idx = getPageIndexBySlug(slug);
     if (idx !== -1) {
-      set({ activeSlug: slug, scrollProgress: idx + 1 });
+      set({ activeSlug: slug, scrollProgress: idx + 2 });
     }
   },
 }));

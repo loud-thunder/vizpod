@@ -21,12 +21,12 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
 
   const navigateTo = (target: PageConfig | null) => {
     if (!target) {
-      scrollToProgress(0);
+      scrollToProgress(1);
       router.push("/", { scroll: false });
       return;
     }
     const targetIdx = getPageIndexBySlug(target.slug);
-    scrollToProgress(targetIdx + 1);
+    scrollToProgress(targetIdx + 2);
     router.push(`/pages/${target.slug}`, { scroll: false });
   };
 
