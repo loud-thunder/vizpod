@@ -8,9 +8,11 @@ import { useSceneStore } from "@/store/useSceneStore";
 
 // Global reference so HUD/cards can trigger smooth Lenis scroll-to
 let lenisInstance: Lenis | null = null;
+let programmaticTargetProgress: number | null = null;
 
 export function scrollToProgress(progress: number, immediate = false) {
   const clamped = Math.max(0, Math.min(PAGES.length, progress));
+  programmaticTargetProgress = immediate ? null : clamped;
   const targetY = clamped * window.innerHeight;
   if (lenisInstance) {
     lenisInstance.scrollTo(targetY, { immediate });
@@ -49,6 +51,15 @@ export function ScrollSyncManager() {
       const vh = window.innerHeight || 1;
       const progress = scroll / vh;
       setScrollProgress(progress);
+
+      // Skip intermediate route updates while a programmatic jump is in flight
+      if (programmaticTargetProgress !== null) {
+        if (Math.abs(progress - programmaticTargetProgress) < 0.15) {
+          programmaticTargetProgress = null;
+        } else {
+          return;
+        }
+      }
 
       // Determine if scroll is within a card's full-frame threshold
       let nextSlug: string | null = null;

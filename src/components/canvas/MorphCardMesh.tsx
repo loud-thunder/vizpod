@@ -37,6 +37,7 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
   const projVec = useMemo(() => new THREE.Vector3(), []);
   const morphRef = useRef(0);
   const hoverRef = useRef(0);
+  const panRef = useRef(0);
 
   const { viewport, camera, size } = useThree();
 
@@ -64,10 +65,10 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const mesh = meshRef.current;
     if (!mesh) return;
 
-    const scrollProgress = useSceneStore.getState().scrollProgress;
+    const { scrollProgress, carouselPan } = useSceneStore.getState();
     const targetMorph = computeCardMorph(scrollProgress, index);
 
-    // Smoothly damp morph & hover
+    // Smoothly damp morph, hover, and horizontal carousel pan
     morphRef.current = THREE.MathUtils.damp(
       morphRef.current,
       targetMorph,
@@ -77,22 +78,28 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const m = morphRef.current;
 
     damp(hoverRef, "current", isHovered ? 1 : 0, 0.15, delta);
+    damp(panRef, "current", carouselPan, 0.18, delta);
 
-    // Determine card dimensions in gallery arc (responsive to viewport)
+    // Determine card dimensions in gallery carousel (responsive to viewport)
     const total = PAGES.length;
-    const arcOffset = index - (total - 1) / 2;
+    const halfSpan = (total - 1) / 2;
+    const centerIndex = halfSpan + panRef.current * Math.max(0, halfSpan - 0.5);
+    const relOffset = index - centerIndex;
+
     const isCompact = viewport.width < 7;
     const cardW = isCompact ? Math.min(1.45, viewport.width * 0.34) : 1.78;
     const cardH = cardW * 1.38;
-    const spacing = isCompact ? cardW * 0.92 : 2.15;
+    const spacing = isCompact ? cardW * 1.05 : 2.12;
 
-    // Gallery arc transform
-    const arcX = arcOffset * spacing;
+    // Gallery arc transform relative to current carousel center
+    const arcX = relOffset * spacing;
     const arcY =
-      Math.sin(arcOffset * 0.45) * 0.12 +
+      Math.sin(relOffset * 0.35) * 0.1 +
       hoverRef.current * 0.16 * (1 - m);
-    const arcZ = -Math.abs(arcOffset) * 0.55 - (scrollProgress > 0.2 ? 0.8 * (1 - m) : 0);
-    const arcRotY = -arcOffset * 0.17;
+    const arcZ =
+      -Math.abs(relOffset) * 0.42 -
+      (scrollProgress > 0.2 ? 0.8 * (1 - m) : 0);
+    const arcRotY = THREE.MathUtils.clamp(-relOffset * 0.13, -0.75, 0.75);
     const arcRotX = hoverRef.current * -0.06 * (1 - m);
 
     // Full-frame transform at z = 0.5
