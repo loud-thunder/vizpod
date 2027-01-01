@@ -1,0 +1,100 @@
+"use client";
+
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { GALLERY_BG_COLOR, PAGES } from "@/config/pages";
+import { useSceneStore } from "@/store/useSceneStore";
+import { MorphCardMesh, computeCardMorph } from "./MorphCardMesh";
+import { cardLabelRefs } from "./cardLabelRegistry";
+
+function SceneBackgroundSync() {
+  const bgRef = useRef<THREE.Color>(null);
+  const targetColor = useRef(new THREE.Color(GALLERY_BG_COLOR));
+  const galleryColor = useMemo(() => new THREE.Color(GALLERY_BG_COLOR), []);
+  const pageColors = useMemo(
+    () => PAGES.map((p) => new THREE.Color(p.bgColor)),
+    []
+  );
+
+  useFrame((_, delta) => {
+    if (!bgRef.current) return;
+    const scrollProgress = useSceneStore.getState().scrollProgress;
+
+    // Find the dominant morphed card and blend WebGL clear color toward its bgColor
+    let maxMorph = 0;
+    let dominantColor = galleryColor;
+
+    for (let i = 0; i < PAGES.length; i++) {
+      const m = computeCardMorph(scrollProgress, i);
+      if (m > maxMorph) {
+        maxMorph = m;
+        dominantColor = pageColors[i];
+      }
+    }
+
+    targetColor.current.copy(galleryColor).lerp(dominantColor, maxMorph);
+
+    const alpha = 1 - Math.exp(-8 * delta);
+    bgRef.current.lerp(targetColor.current, alpha);
+  });
+
+  return <color attach="background" args={[GALLERY_BG_COLOR]} ref={bgRef} />;
+}
+
+export function WebGLStage() {
+  const activeSlug = useSceneStore((s) => s.activeSlug);
+
+  return (
+    <div
+      className={`fixed inset-0 z-0 transition-opacity ${
+        activeSlug ? "pointer-events-none" : "pointer-events-auto"
+      }`}
+    >
+      <Canvas
+        dpr={[1, 2]}
+        camera={{ position: [0, 0, 8], fov: 45, near: 0.1, far: 100 }}
+        gl={{ antialias: true, powerPreference: "high-performance" }}
+      >
+        <SceneBackgroundSync />
+        <group>
+          {PAGES.map((page, index) => (
+            <MorphCardMesh key={page.id} page={page} index={index} />
+          ))}
+        </group>
+      </Canvas>
+
+      {/* Projected 2D Gallery Card Labels (no React root portals, zero bleed-through) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden select-none">
+        {PAGES.map((page) => (
+          <div
+            key={page.id}
+            ref={(el) => {
+              cardLabelRefs[page.slug] = el;
+            }}
+            className="absolute top-0 left-0 flex flex-col items-start justify-between w-[180px] h-[240px] p-4 will-change-transform"
+            style={{ color: page.textColor, opacity: 0 }}
+          >
+            <div className="flex w-full items-center justify-between text-[10px] font-mono uppercase tracking-[0.2em] opacity-75">
+              <span>{page.number}</span>
+              <span>{page.category}</span>
+            </div>
+
+            <div className="space-y-1.5">
+              <div
+                className="h-[2px] w-6 rounded-full"
+                style={{ backgroundColor: page.accentColor }}
+              />
+              <h2 className="text-base font-semibold leading-tight tracking-tight">
+                {page.title}
+              </h2>
+              <p className="text-[11px] leading-snug opacity-75 line-clamp-2">
+                {page.subtitle}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
