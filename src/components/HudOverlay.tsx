@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import {
   GALLERY_ACCENT_COLOR,
   GALLERY_FG_COLOR,
@@ -7,10 +8,12 @@ import {
   getPageBySlug,
 } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
+import { toggleAudio } from "@/audio/toneEngine";
 import { scrollToProgress } from "./ScrollSyncManager";
 
 export function HudOverlay() {
   const activeSlug = useSceneStore((s) => s.activeSlug);
+  const audioEnabled = useSceneStore((s) => s.audioEnabled);
   const isIntro = useSceneStore((s) => {
     if (s.activeSlug) return false;
     const eff = s.directTransition
@@ -32,6 +35,33 @@ export function HudOverlay() {
   const isLightTheme = activePage?.themeMode === "light";
   const fgColor = activePage ? activePage.textColor : GALLERY_FG_COLOR;
   const accentColor = activePage ? activePage.accentColor : GALLERY_ACCENT_COLOR;
+  const pillSurfaceClass = activePage
+    ? isLightTheme
+      ? "border-black/20 bg-black/5 hover:bg-black/10"
+      : "border-white/20 bg-white/10 hover:bg-white/20"
+    : "border-black/20 bg-black/[0.06] hover:bg-black/15";
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === "m" || e.key === "M") {
+        e.preventDefault();
+        void toggleAudio();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const handleGoIntro = () => {
     scrollToProgress(0);
@@ -66,24 +96,62 @@ export function HudOverlay() {
           </span>
         </button>
 
-        {activePage ? (
+        <div className="flex items-center gap-2.5">
+          {!activePage && (
+            <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-[0.2em] opacity-70 mr-1">
+              {isIntro ? "Scroll to explore" : "Scroll or select a card"}
+            </span>
+          )}
+
           <button
             type="button"
-            onClick={handleGoGallery}
-            className={`pointer-events-auto rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 ${
-              isLightTheme
-                ? "border-black/20 bg-black/5 hover:bg-black/10"
-                : "border-white/20 bg-white/10 hover:bg-white/20"
-            }`}
+            onClick={() => void toggleAudio()}
+            aria-pressed={audioEnabled}
+            aria-label={audioEnabled ? "Mute soundtrack (M)" : "Enable soundtrack (M)"}
+            title="Toggle procedural IDM soundtrack (M)"
+            className={`pointer-events-auto inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer ${pillSurfaceClass}`}
           >
-            ← Gallery
-            <span className="ml-2 opacity-50">· ESC</span>
+            <span className="inline-flex items-end gap-[2px] h-3" aria-hidden="true">
+              <span
+                className={`w-[2px] rounded-full transition-all duration-300 ${
+                  audioEnabled ? "h-3 animate-pulse" : "h-1 opacity-55"
+                }`}
+                style={{ backgroundColor: audioEnabled ? accentColor : fgColor }}
+              />
+              <span
+                className={`w-[2px] rounded-full transition-all duration-300 ${
+                  audioEnabled ? "h-2 animate-pulse" : "h-1.5 opacity-55"
+                }`}
+                style={{
+                  backgroundColor: audioEnabled ? accentColor : fgColor,
+                  animationDelay: "120ms",
+                }}
+              />
+              <span
+                className={`w-[2px] rounded-full transition-all duration-300 ${
+                  audioEnabled ? "h-2.5 animate-pulse" : "h-1 opacity-55"
+                }`}
+                style={{
+                  backgroundColor: audioEnabled ? accentColor : fgColor,
+                  animationDelay: "240ms",
+                }}
+              />
+            </span>
+            <span>{audioEnabled ? "Sound On" : "Sound Off"}</span>
+            <span className="hidden md:inline opacity-50">· M</span>
           </button>
-        ) : (
-          <span className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
-            {isIntro ? "Scroll to explore" : "Scroll or select a card"}
-          </span>
-        )}
+
+          {activePage && (
+            <button
+              type="button"
+              onClick={handleGoGallery}
+              className={`pointer-events-auto rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer ${pillSurfaceClass}`}
+            >
+              ← Gallery
+              <span className="ml-2 opacity-50">· ESC</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Bottom Progress & Quick Jump Dots */}

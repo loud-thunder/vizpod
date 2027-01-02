@@ -19,6 +19,7 @@ import {
   wireframeBackdropFragmentShader,
   wireframeBackdropVertexShader,
 } from "@/shaders/wireframeBackdropShader";
+import { sampleAudioAnalysis } from "@/audio/toneEngine";
 import { computeCardMorph } from "./MorphCardMesh";
 
 const LINES_U = 40;
@@ -127,6 +128,7 @@ function createWireframeUniforms() {
     uTwist: { value: GALLERY_WIREFRAME_PRESET.twist },
     uPinch: { value: GALLERY_WIREFRAME_PRESET.pinch },
     uTime: { value: 0 },
+    uAudioHigh: { value: 0 },
     uColor: { value: new THREE.Color(GALLERY_ACCENT_COLOR) },
     uOpacity: { value: GALLERY_WIREFRAME_PRESET.opacity },
     uPassOpacity: { value: 1 },
@@ -284,6 +286,13 @@ export function WireframeBackdrop() {
     }
 
     // Smoothly damp scalar & vector uniforms via refs (satisfies react-hooks/immutability)
+    const isReduced = reducedMotionRef.current;
+    const audio = sampleAudioAnalysis(delta);
+    const audioLow = isReduced ? 0 : audio.low;
+    const audioMid = isReduced ? 0 : audio.mid;
+    const audioHigh = isReduced ? 0 : audio.high;
+    const audioBeat = isReduced ? 0 : audio.beat;
+
     const morphSmooth = 0.24;
     const bu = (backLines.material as THREE.ShaderMaterial).uniforms;
     const fu = (frontLines.material as THREE.ShaderMaterial).uniforms;
@@ -327,32 +336,35 @@ export function WireframeBackdrop() {
     );
     bu.uAmp.value = THREE.MathUtils.damp(
       bu.uAmp.value,
-      targetPreset.amp,
-      5.5,
+      targetPreset.amp + audioMid * 0.26 + audioBeat * 0.14,
+      8.0,
       delta
     );
     bu.uTwist.value = THREE.MathUtils.damp(
       bu.uTwist.value,
-      targetPreset.twist,
-      5.5,
+      targetPreset.twist + audioMid * 0.22,
+      7.5,
       delta
     );
     bu.uPinch.value = THREE.MathUtils.damp(
       bu.uPinch.value,
-      targetPreset.pinch,
-      5.5,
+      targetPreset.pinch + audioLow * 0.28 + audioBeat * 0.16,
+      8.0,
       delta
     );
+    bu.uAudioHigh.value = audioHigh;
 
     // Slightly softer opacity on Intro/Gallery hover vs full-frame project
-    const targetOpacity =
+    const baseOpacity =
       maxAnyMorph <= 0.35 && hoveredSlug
         ? GALLERY_WIREFRAME_PRESET.opacity * 1.08
         : targetPreset.opacity;
+    const targetOpacity =
+      baseOpacity + Math.min(0.08, audioHigh * 0.05 + audioBeat * 0.04);
     bu.uOpacity.value = THREE.MathUtils.damp(
       bu.uOpacity.value,
       targetOpacity,
-      6.0,
+      7.0,
       delta
     );
 
@@ -361,7 +373,6 @@ export function WireframeBackdrop() {
     bu.uColor.value.copy(currentColor);
 
     // Ambient phase time & pointer parallax (respecting prefers-reduced-motion)
-    const isReduced = reducedMotionRef.current;
     damp(speedRef, "current", targetPreset.speed, morphSmooth, delta);
     if (!isReduced) {
       phaseTimeRef.current += delta * speedRef.current;
@@ -385,10 +396,12 @@ export function WireframeBackdrop() {
 
     // Group scale & framing orientation with subtle ambient drift + pointer parallax
     damp(scaleRef, "current", targetPreset.scale, morphSmooth, delta);
+    const reactiveScale =
+      scaleRef.current * (1 + audioBeat * 0.032 + audioLow * 0.018);
     damp3(
       group.scale,
-      [scaleRef.current, scaleRef.current, scaleRef.current],
-      0.2,
+      [reactiveScale, reactiveScale, reactiveScale],
+      0.14,
       delta
     );
 
@@ -416,6 +429,7 @@ export function WireframeBackdrop() {
     fu.uTwist.value = bu.uTwist.value;
     fu.uPinch.value = bu.uPinch.value;
     fu.uTime.value = bu.uTime.value;
+    fu.uAudioHigh.value = bu.uAudioHigh.value;
     fu.uColor.value.copy(bu.uColor.value);
     fu.uOpacity.value = bu.uOpacity.value;
 
