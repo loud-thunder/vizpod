@@ -17,6 +17,19 @@ function getContrastTextColor(hex: string): string {
   return luminance > 0.45 ? "#09090B" : "#FFFFFF";
 }
 
+function getFrostedSurfaceColor(bgColor: string, isLight: boolean): string {
+  const clean = bgColor.replace("#", "");
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const target = isLight ? 0 : 255;
+  const mix = isLight ? 0.05 : 0.07;
+  const nr = Math.round(r + (target - r) * mix);
+  const ng = Math.round(g + (target - g) * mix);
+  const nb = Math.round(b + (target - b) * mix);
+  return `rgba(${nr}, ${ng}, ${nb}, 0.76)`;
+}
+
 export function FullFramePageView({ page }: FullFramePageViewProps) {
   const contentOpacity = useSceneStore((s) => s.contentOpacity);
   const idx = getPageIndexBySlug(page.slug);
@@ -24,9 +37,10 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
   const nextPage = idx < PAGES.length - 1 ? PAGES[idx + 1] : null;
 
   const isLight = page.themeMode === "light";
-  const cardSurface = isLight
-    ? "border-black/10 bg-black/[0.04]"
-    : "border-white/15 bg-white/[0.06]";
+  const cardSurfaceBorder = isLight ? "border-black/12" : "border-white/15";
+  const frostedSurfaceStyle = {
+    backgroundColor: getFrostedSurfaceColor(page.bgColor, isLight),
+  };
 
   const navigateTo = (target: PageConfig | null) => {
     if (!target) {
@@ -60,7 +74,8 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
             <span className="opacity-50">/</span>
             <span>{page.category}</span>
             <span
-              className={`ml-1 rounded-full border px-2.5 py-0.5 text-[10px] tracking-[0.18em] ${cardSurface}`}
+              className={`ml-1 rounded-full border px-2.5 py-0.5 text-[10px] tracking-[0.18em] backdrop-blur-md ${cardSurfaceBorder}`}
+              style={frostedSurfaceStyle}
             >
               {page.language}
             </span>
@@ -77,7 +92,10 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
 
         {/* Description + Pillars */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-          <div className={`md:col-span-7 rounded-2xl border p-6 backdrop-blur-md ${cardSurface}`}>
+          <div
+            className={`md:col-span-7 rounded-2xl border p-6 backdrop-blur-md ${cardSurfaceBorder}`}
+            style={frostedSurfaceStyle}
+          >
             <p className="text-base md:text-lg leading-relaxed opacity-90">
               {page.description}
             </p>
@@ -99,7 +117,8 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
             {page.highlights.map((item) => (
               <div
                 key={item.label}
-                className={`rounded-2xl border px-5 py-4 flex items-center justify-between backdrop-blur-md ${cardSurface}`}
+                className={`rounded-2xl border px-5 py-4 flex items-center justify-between backdrop-blur-md ${cardSurfaceBorder}`}
+                style={frostedSurfaceStyle}
               >
                 <span className="font-mono text-xs uppercase tracking-[0.18em] opacity-70">
                   {item.label}
@@ -121,7 +140,8 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
             <button
               type="button"
               onClick={() => navigateTo(prevPage)}
-              className={`inline-flex items-center rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] transition-transform hover:scale-105 ${cardSurface}`}
+              className={`inline-flex items-center rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] backdrop-blur-md transition-transform hover:scale-105 ${cardSurfaceBorder}`}
+              style={frostedSurfaceStyle}
             >
               ← Back
             </button>
@@ -132,7 +152,8 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
               rel="noopener noreferrer"
               aria-label="View on GitHub"
               title="View on GitHub"
-              className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] transition-transform hover:scale-105 ${cardSurface}`}
+              className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] backdrop-blur-md transition-transform hover:scale-105 ${cardSurfaceBorder}`}
+              style={frostedSurfaceStyle}
             >
               <svg
                 viewBox="0 0 16 16"

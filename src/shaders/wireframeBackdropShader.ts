@@ -12,6 +12,7 @@ export const wireframeBackdropVertexShader = /* glsl */ `
   varying float vLineWeight;
   varying float vViewZ;
   varying vec2 vNdc;
+  varying float vFacing;
 
   const float PI = 3.14159265359;
   const float TAU = 6.28318530718;
@@ -57,10 +58,7 @@ export const wireframeBackdropVertexShader = /* glsl */ `
     );
   }
 
-  void main() {
-    float u = position.x;
-    float v = position.y;
-
+  vec3 evalSurface(float u, float v) {
     vec3 pSheet = evalSheet(u, v);
     vec3 pTorus = evalTorus(u, v);
     vec3 pSaddle = evalSaddle(u, v);
@@ -87,12 +85,32 @@ export const wireframeBackdropVertexShader = /* glsl */ `
     float st = sin(twistAngle);
     pos.xy = mat2(ct, -st, st, ct) * pos.xy;
 
+    return pos;
+  }
+
+  void main() {
+    float u = position.x;
+    float v = position.y;
+
+    const float EPS = 0.004;
+    vec3 pos = evalSurface(u, v);
+    vec3 dU = evalSurface(u + EPS, v) - pos;
+    vec3 dV = evalSurface(u, v + EPS) - pos;
+
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     vec4 clipPos = projectionMatrix * mvPosition;
+
+    vec3 objNormal = cross(dU, dV);
+    float nLen = length(objNormal);
+    vec3 viewNormal = nLen > 0.00001
+      ? normalize(normalMatrix * (objNormal / nLen))
+      : vec3(0.0, 0.0, 1.0);
+    vec3 viewDir = normalize(-mvPosition.xyz);
 
     vLineWeight = aLineWeight;
     vViewZ = -mvPosition.z;
     vNdc = clipPos.xy / max(abs(clipPos.w), 0.0001);
+    vFacing = abs(dot(viewNormal, viewDir));
 
     gl_Position = clipPos;
   }
@@ -106,11 +124,15 @@ export const wireframeBackdropFragmentShader = /* glsl */ `
   varying float vLineWeight;
   varying float vViewZ;
   varying vec2 vNdc;
+  varying float vFacing;
 
   void main() {
     // Smooth depth fade (attenuate far back lines and prevent near-plane harshness)
     float nearFade = smoothstep(2.2, 5.4, vViewZ);
     float farFade = 1.0 - smoothstep(9.0, 21.5, vViewZ);
+
+    // Dissolve grazing-angle silhouette folds before lines stack into dense knots
+    float grazingFade = smoothstep(0.08, 0.46, vFacing);
 
     // Gentle radial edge softening so lines dissolve gracefully around HUD chrome
     float edgeDist = length(vNdc * vec2(0.84, 1.0));
@@ -122,6 +144,7 @@ export const wireframeBackdropFragmentShader = /* glsl */ `
       vLineWeight *
       nearFade *
       farFade *
+      grazingFade *
       (0.35 + 0.65 * edgeFade);
 
     if (alpha < 0.003) discard;
