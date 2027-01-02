@@ -7,6 +7,7 @@ import { GALLERY_BG_COLOR, PAGES } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
 import { MorphCardMesh, computeCardMorph } from "./MorphCardMesh";
 import { WireframeBackdrop } from "./WireframeBackdrop";
+import { CrtPostEffect } from "./CrtPostEffect";
 import { cardLabelRefs } from "./cardLabelRegistry";
 
 // @react-three/fiber v9.8.2 still instantiates THREE.Clock internally, which
@@ -126,6 +127,7 @@ export function WebGLStage() {
             <MorphCardMesh key={page.id} page={page} index={index} />
           ))}
         </group>
+        <CrtPostEffect />
       </Canvas>
 
       {/* Projected 2D Gallery Card Labels (no React root portals, zero bleed-through) */}

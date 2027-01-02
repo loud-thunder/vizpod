@@ -5,6 +5,7 @@ import { PAGES } from "@/config/pages";
 import { WebGLStage } from "@/components/canvas/WebGLStage";
 import { ScrollSyncManager } from "@/components/ScrollSyncManager";
 import { HudOverlay } from "@/components/HudOverlay";
+import { CrtScreenOverlay } from "@/components/CrtScreenOverlay";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -41,6 +42,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="fixed inset-0 z-10 pointer-events-none flex items-center justify-center">
           {children}
         </main>
+
+        {/* Lightweight CRT Scanline & Vignette Overlay */}
+        <CrtScreenOverlay />
       </body>
     </html>
   );

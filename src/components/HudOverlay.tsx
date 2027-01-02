@@ -14,6 +14,8 @@ import { scrollToProgress } from "./ScrollSyncManager";
 export function HudOverlay() {
   const activeSlug = useSceneStore((s) => s.activeSlug);
   const audioEnabled = useSceneStore((s) => s.audioEnabled);
+  const crtEnabled = useSceneStore((s) => s.crtEnabled);
+  const toggleCrt = useSceneStore((s) => s.toggleCrt);
   const isIntro = useSceneStore((s) => {
     if (s.activeSlug) return false;
     const eff = s.directTransition
@@ -57,11 +59,14 @@ export function HudOverlay() {
       if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         void toggleAudio();
+      } else if (e.key === "c" || e.key === "C") {
+        e.preventDefault();
+        toggleCrt();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [toggleCrt]);
 
   const handleGoIntro = () => {
     scrollToProgress(0);
@@ -102,6 +107,25 @@ export function HudOverlay() {
               {isIntro ? "Scroll to explore" : "Scroll or select a card"}
             </span>
           )}
+
+          <button
+            type="button"
+            onClick={toggleCrt}
+            aria-pressed={crtEnabled}
+            aria-label={crtEnabled ? "Disable CRT shader (C)" : "Enable CRT shader (C)"}
+            title="Toggle CRT scanline & fisheye shader (C)"
+            className={`pointer-events-auto inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer ${pillSurfaceClass}`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full transition-opacity duration-300 ${
+                crtEnabled ? "opacity-100" : "opacity-35"
+              }`}
+              style={{ backgroundColor: crtEnabled ? accentColor : fgColor }}
+              aria-hidden="true"
+            />
+            <span>{crtEnabled ? "CRT On" : "CRT Off"}</span>
+            <span className="hidden md:inline opacity-50">· C</span>
+          </button>
 
           <button
             type="button"
