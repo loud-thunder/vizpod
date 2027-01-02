@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vizpod — Open Source Index",
-  description: `Programmable media on deterministic code, not black-box prompts. Explore ${PAGES.length} open-source projects across graphics, audio-reactive video, and Markdown decks.`,
+  title: "Vizpod — A/V Creation Suite",
+  description: `Audio-visual instruments for artists turning YouTube, Instagram, and X into living galleries. Explore ${PAGES.length} bespoke tools for kinetic 3D, live shaders, and sonic motion.`,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
