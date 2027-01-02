@@ -232,7 +232,7 @@ export function WireframeBackdrop() {
     if (!group || !backLines || !frontLines) return;
 
     const delta = Math.min(rawDelta, 0.05);
-    const { scrollProgress, directTransition, hoveredSlug } =
+    const { scrollProgress, directTransition, hoveredSlug, crtEnabled } =
       useSceneStore.getState();
 
     // Compute dominant card morph factor [0..1] (mirrors MorphCardMesh & SceneBackgroundSync)
@@ -355,10 +355,13 @@ export function WireframeBackdrop() {
     bu.uAudioHigh.value = audioHigh;
 
     // Slightly softer opacity on Intro/Gallery hover vs full-frame project
-    const baseOpacity =
+    let baseOpacity =
       maxAnyMorph <= 0.35 && hoveredSlug
         ? GALLERY_WIREFRAME_PRESET.opacity * 1.08
         : targetPreset.opacity;
+    if (crtEnabled && maxAnyMorph <= 0.35) {
+      baseOpacity *= 1.25;
+    }
     const targetOpacity =
       baseOpacity + Math.min(0.08, audioHigh * 0.05 + audioBeat * 0.04);
     bu.uOpacity.value = THREE.MathUtils.damp(

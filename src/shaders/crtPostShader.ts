@@ -87,10 +87,9 @@ export const crtPostFragmentShader = /* glsl */ `
     float scanlinePhase = curvedUv.y * uResolution.y * 0.5;
     float scanline = 0.5 + 0.5 * sin(scanlinePhase * PI * 2.0);
     float scanlineStrength = 0.055;
-    color *= 1.0 - scanlineStrength * (1.0 - scanline);
+    color *= 1.0 + scanlineStrength * (scanline - 0.5);
 
     gl_FragColor = vec4(color, 1.0);
-    #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
