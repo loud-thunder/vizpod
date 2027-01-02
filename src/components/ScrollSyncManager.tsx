@@ -6,13 +6,15 @@ import { PAGES, getPageIndexBySlug } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
 
 const MAX_SLIDE = PAGES.length + 1;
-const INTRO_GALLERY_DURATION = 0.85;
-const FADE_OUT_MS = 200;
-const BACKGROUND_DURATION = 0.65;
-const FADE_IN_MS = 250;
-const COOLDOWN_MS = 260;
-const WHEEL_THRESHOLD = 6;
-const TOUCH_THRESHOLD = 24;
+const INTRO_GALLERY_DURATION = 0.5;
+const FADE_OUT_MS = 120;
+const BACKGROUND_DURATION = 0.4;
+const FADE_IN_MS = 150;
+const COOLDOWN_MS = 80;
+const WHEEL_THRESHOLD = 15;
+const WHEEL_ACCUM_RESET_MS = 150;
+const WHEEL_QUIET_GAP_MS = 140;
+const TOUCH_THRESHOLD = 14;
 const EASE_OUT_CUBIC = (t: number) => 1 - Math.pow(1 - t, 3);
 const EASE_OUT_EXPO = (t: number) =>
   t === 1 ? 1 : Math.min(1, 1.001 - Math.pow(2, -10 * t));
@@ -76,6 +78,11 @@ export function ScrollSyncManager() {
     startTime: number;
   } | null>(null);
   const cooldownUntilRef = useRef(0);
+  const wheelAccumRef = useRef(0);
+  const wheelLastTimeRef = useRef(0);
+  const wheelGatedRef = useRef(false);
+  const wheelPrevAbsDeltaRef = useRef(0);
+  const wheelLastDirRef = useRef(0);
   const touchStartYRef = useRef<number | null>(null);
   const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -329,19 +336,57 @@ export function ScrollSyncManager() {
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
 
-      if (
-        isTransitioningRef.current ||
-        performance.now() < cooldownUntilRef.current
-      ) {
+      // Ignore horizontal-dominant gestures and zero deltas
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      if (e.deltaY === 0) return;
+
+      const now = performance.now();
+      const absDelta = Math.abs(e.deltaY);
+      const dir = e.deltaY > 0 ? 1 : -1;
+
+      if (isTransitioningRef.current || now < cooldownUntilRef.current) {
+        wheelLastTimeRef.current = now;
+        wheelPrevAbsDeltaRef.current = absDelta;
+        wheelAccumRef.current = 0;
         return;
       }
 
-      // Ignore horizontal-dominant gestures and tiny trackpad jitter
-      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      if (Math.abs(e.deltaY) < WHEEL_THRESHOLD) return;
+      if (wheelGatedRef.current) {
+        const isQuietGap = now - wheelLastTimeRef.current > WHEEL_QUIET_GAP_MS;
+        const isDirectionReversal =
+          wheelLastDirRef.current !== 0 && dir !== wheelLastDirRef.current;
+        const isFreshFlick =
+          absDelta >= WHEEL_THRESHOLD &&
+          absDelta > wheelPrevAbsDeltaRef.current * 1.8 &&
+          absDelta - wheelPrevAbsDeltaRef.current >= 10;
 
-      const dir = e.deltaY > 0 ? 1 : -1;
-      goToSlide(currentSlideRef.current + dir);
+        if (!isQuietGap && !isDirectionReversal && !isFreshFlick) {
+          wheelLastTimeRef.current = now;
+          wheelPrevAbsDeltaRef.current = absDelta;
+          wheelAccumRef.current = 0;
+          return;
+        }
+        wheelGatedRef.current = false;
+      }
+
+      // Reset accumulator after pause or direction reversal
+      if (
+        now - wheelLastTimeRef.current > WHEEL_ACCUM_RESET_MS ||
+        e.deltaY * wheelAccumRef.current < 0
+      ) {
+        wheelAccumRef.current = 0;
+      }
+      wheelLastTimeRef.current = now;
+      wheelPrevAbsDeltaRef.current = absDelta;
+      wheelAccumRef.current += e.deltaY;
+
+      if (Math.abs(wheelAccumRef.current) < WHEEL_THRESHOLD) return;
+
+      const scrollDir = wheelAccumRef.current > 0 ? 1 : -1;
+      wheelAccumRef.current = 0;
+      wheelLastDirRef.current = scrollDir;
+      wheelGatedRef.current = true;
+      goToSlide(currentSlideRef.current + scrollDir);
     };
 
     const onTouchStart = (e: TouchEvent) => {
