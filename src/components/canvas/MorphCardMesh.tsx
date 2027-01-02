@@ -12,10 +12,27 @@ import {
   cardMorphFragmentShader,
 } from "@/shaders/cardMorphShader";
 import { updateCardLabelDOM } from "./cardLabelRegistry";
+import { isMobileViewport } from "./deviceProfile";
 
 interface MorphCardMeshProps {
   page: PageConfig;
   index: number;
+}
+
+let sharedDesktopCardGeo: THREE.PlaneGeometry | null = null;
+let sharedMobileCardGeo: THREE.PlaneGeometry | null = null;
+
+function getSharedCardGeometry(isMobile: boolean): THREE.PlaneGeometry {
+  if (isMobile) {
+    if (!sharedMobileCardGeo) {
+      sharedMobileCardGeo = new THREE.PlaneGeometry(1, 1, 16, 16);
+    }
+    return sharedMobileCardGeo;
+  }
+  if (!sharedDesktopCardGeo) {
+    sharedDesktopCardGeo = new THREE.PlaneGeometry(1, 1, 24, 24);
+  }
+  return sharedDesktopCardGeo;
 }
 
 /**
@@ -34,9 +51,15 @@ export function computeCardMorph(scrollProgress: number, index: number): number 
 export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
   const meshRef = useRef<THREE.Mesh>(null);
   const projVec = useMemo(() => new THREE.Vector3(), []);
+  const fullVpVec = useMemo(() => new THREE.Vector3(), []);
   const morphRef = useRef(0);
   const hoverRef = useRef(0);
   const panRef = useRef(0);
+
+  const sharedGeometry = useMemo(
+    () => getSharedCardGeometry(isMobileViewport()),
+    []
+  );
 
   const { viewport, camera, size } = useThree();
 
@@ -165,10 +188,8 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
 
     // Full-frame transform at z = 0.5
     const fullZ = 0.5;
-    const fullVp = viewport.getCurrentViewport(
-      camera,
-      new THREE.Vector3(0, 0, fullZ)
-    );
+    fullVpVec.set(0, 0, fullZ);
+    const fullVp = viewport.getCurrentViewport(camera, fullVpVec);
     const fullW = fullVp.width * 1.03;
     const fullH = fullVp.height * 1.03;
 
@@ -232,6 +253,7 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
   return (
     <mesh
       ref={meshRef}
+      geometry={sharedGeometry}
       onPointerOver={(e) => {
         e.stopPropagation();
         setHoveredSlug(page.slug);
@@ -245,7 +267,6 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
       }}
       onClick={handleClick}
     >
-      <planeGeometry args={[1, 1, 32, 32]} />
       <shaderMaterial
         vertexShader={cardMorphVertexShader}
         fragmentShader={cardMorphFragmentShader}
