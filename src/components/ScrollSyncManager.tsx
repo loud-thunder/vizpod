@@ -461,6 +461,11 @@ export function ScrollSyncManager() {
         ) {
           goToSlide(currentSlideRef.current - 1);
         }
+      } else if (e.key === "Escape" && currentSlideRef.current >= 2) {
+        e.preventDefault();
+        if (!isTransitioningRef.current) {
+          goToSlide(1);
+        }
       }
     };
 

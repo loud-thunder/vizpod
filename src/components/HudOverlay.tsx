@@ -77,6 +77,7 @@ export function HudOverlay() {
             }`}
           >
             ← Gallery
+            <span className="ml-2 opacity-50">· ESC</span>
           </button>
         ) : (
           <span className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
