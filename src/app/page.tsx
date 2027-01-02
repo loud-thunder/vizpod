@@ -9,13 +9,6 @@ import {
 } from "@/store/useSceneStore";
 import { scrollToProgress } from "@/components/ScrollSyncManager";
 
-const VIZPOD_PILLARS = [
-  "Transparent Control",
-  "Deterministic Rigor",
-  "Visuals, Video & Decks",
-  "Live Feedback",
-];
-
 function computeSectionState(
   scrollProgress: number,
   directTransition: DirectTransition | null,
@@ -158,40 +151,29 @@ export default function GalleryHomePage() {
       >
         <div
           ref={introInteractiveRef}
-          className="max-w-3xl flex flex-col items-center pointer-events-auto"
+          className="max-w-4xl flex flex-col items-center pointer-events-auto"
         >
-          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-black/70 mb-4">
-            Vizpod · Open Source Index
+          <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-black/65 mb-5">
+            Vizpod · A/V Creation Suite
           </p>
 
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-[#09090B] leading-[1.05]">
-            Programmable media on deterministic code, not black-box prompts.
+          <h1 className="text-4xl sm:text-6xl md:text-7xl font-semibold tracking-[-0.03em] text-[#09090B] leading-[1.0] text-balance">
+            Turn every feed into a living exhibition.
           </h1>
 
-          <p className="mt-5 text-base sm:text-lg text-black/80 max-w-2xl leading-relaxed">
-            Not black-box diffusion or static prompt-and-pray outputs. Vizpod
-            indexes open-source tools that pair LLMs and MCP workflows with
-            transparent, deterministic graphics, video, and Markdown pipelines.
+          <p className="mt-6 text-base sm:text-xl text-black/75 max-w-2xl leading-relaxed text-balance">
+            {PAGES.length} bespoke audio-visual instruments for YouTube,
+            Instagram, and X. Sculpt beat-synced 3D worlds, live GPU shaders,
+            motion manga, and kinetic decks built to stop the scroll.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-            {VIZPOD_PILLARS.map((pillar) => (
-              <span
-                key={pillar}
-                className="rounded-full border border-black/20 bg-black/[0.06] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#09090B]"
-              >
-                {pillar}
-              </span>
-            ))}
-          </div>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => scrollToProgress(1)}
-              className="rounded-full bg-[#09090B] px-6 py-2.5 font-mono text-xs uppercase tracking-[0.18em] text-[#FACC15] transition-transform duration-200 hover:scale-105 cursor-pointer"
+              className="rounded-full bg-[#09090B] px-7 py-3 font-mono text-xs uppercase tracking-[0.18em] text-[#FACC15] transition-transform duration-200 hover:scale-105 cursor-pointer"
             >
-              Explore {PAGES.length} Projects ↓
+              Explore {PAGES.length} Tools ↓
             </button>
           </div>
         </div>
@@ -204,10 +186,10 @@ export default function GalleryHomePage() {
       >
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-black/65 mb-3">
-            Vizpod — Open Source Index
+            Vizpod — A/V Creation Suite
           </p>
-          <h2 className="text-3xl md:text-5xl font-semibold tracking-tight text-[#09090B] max-w-2xl">
-            {PAGES.length} open-source projects, starting as cards.
+          <h2 className="text-3xl md:text-5xl font-semibold tracking-tight text-[#09090B] max-w-2xl text-balance">
+            {PAGES.length} instruments for viral art.
           </h2>
         </div>
 

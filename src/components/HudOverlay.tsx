@@ -93,7 +93,7 @@ export function HudOverlay() {
             ? `${activePage.number} / ${String(PAGES.length).padStart(2, "0")} — ${activePage.title}`
             : isIntro
               ? null
-              : `00 / ${String(PAGES.length).padStart(2, "0")} — Projects Gallery`}
+              : `00 / ${String(PAGES.length).padStart(2, "0")} — A/V Suite`}
         </div>
 
         {!isIntro && (
