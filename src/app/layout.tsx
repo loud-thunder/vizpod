@@ -22,8 +22,6 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  const scrollTrackHeight = `${(PAGES.length + 2) * 100}vh`;
-
   return (
     <html
       lang="en"
@@ -43,13 +41,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="fixed inset-0 z-10 pointer-events-none flex items-center justify-center">
           {children}
         </main>
-
-        {/* Continuous Scroll Track Spacer */}
-        <div
-          aria-hidden="true"
-          className="w-full pointer-events-none"
-          style={{ height: scrollTrackHeight }}
-        />
       </body>
     </html>
   );

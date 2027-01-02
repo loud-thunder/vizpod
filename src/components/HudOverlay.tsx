@@ -11,19 +11,27 @@ import { scrollToProgress } from "./ScrollSyncManager";
 
 export function HudOverlay() {
   const activeSlug = useSceneStore((s) => s.activeSlug);
-  const scrollProgress = useSceneStore((s) => s.scrollProgress);
-  const directTransition = useSceneStore((s) => s.directTransition);
+  const isIntro = useSceneStore((s) => {
+    if (s.activeSlug) return false;
+    const eff = s.directTransition
+      ? s.directTransition.toSlide
+      : s.scrollProgress;
+    return eff < 0.5;
+  });
+  const activeDotIndex = useSceneStore((s) => {
+    const eff = s.directTransition
+      ? s.directTransition.toSlide
+      : s.scrollProgress;
+    const idx = Math.round(eff) - 2;
+    return idx >= 0 && idx < PAGES.length && Math.abs(eff - (idx + 2)) < 0.45
+      ? idx
+      : -1;
+  });
   const activePage = getPageBySlug(activeSlug);
-
-  const effectiveProgress = directTransition
-    ? directTransition.toSlide
-    : scrollProgress;
 
   const isLightTheme = activePage?.themeMode === "light";
   const fgColor = activePage ? activePage.textColor : GALLERY_FG_COLOR;
   const accentColor = activePage ? activePage.accentColor : GALLERY_ACCENT_COLOR;
-
-  const isIntro = !activePage && effectiveProgress < 0.5;
 
   const handleGoIntro = () => {
     scrollToProgress(0);
@@ -39,7 +47,7 @@ export function HudOverlay() {
 
   return (
     <header
-      className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 md:p-10 transition-colors duration-500"
+      className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 md:p-10 transition-colors duration-500 transform-gpu"
       style={{ color: fgColor }}
     >
       {/* Top Bar */}
@@ -93,7 +101,7 @@ export function HudOverlay() {
             className="pointer-events-auto flex items-center gap-2.5"
           >
             {PAGES.map((page, idx) => {
-              const isActive = Math.abs(effectiveProgress - (idx + 2)) < 0.45;
+              const isActive = idx === activeDotIndex;
               return (
                 <button
                   key={page.id}

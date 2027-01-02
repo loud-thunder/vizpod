@@ -154,7 +154,7 @@ export default function GalleryHomePage() {
       {/* 00: Vizpod Editorial Intro */}
       <section
         ref={introSectionRef}
-        className="absolute inset-0 flex flex-col items-center justify-center px-6 pt-16 pb-16 text-center will-change-[transform,opacity]"
+        className="absolute inset-0 flex flex-col items-center justify-center px-6 pt-16 pb-16 text-center transform-gpu will-change-[transform,opacity]"
       >
         <div
           ref={introInteractiveRef}
@@ -200,7 +200,7 @@ export default function GalleryHomePage() {
       {/* 01: 3D Cards Scroller / Gallery Arc */}
       <section
         ref={gallerySectionRef}
-        className="absolute inset-0 flex flex-col items-center justify-between w-full h-full pt-24 md:pt-28 pb-24 px-6 text-center will-change-[opacity]"
+        className="absolute inset-0 flex flex-col items-center justify-between w-full h-full pt-24 md:pt-28 pb-24 px-6 text-center transform-gpu will-change-[transform,opacity]"
       >
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-black/65 mb-3">
