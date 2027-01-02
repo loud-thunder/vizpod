@@ -8,6 +8,7 @@ export const wireframeBackdropVertexShader = /* glsl */ `
   uniform float uTwist;
   uniform float uPinch;
   uniform float uTime;
+  uniform float uAudioHigh;
 
   varying float vLineWeight;
   varying float vViewZ;
@@ -78,6 +79,12 @@ export const wireframeBackdropVertexShader = /* glsl */ `
 
     pos.z += wave * uAmp * 1.35;
     pos.xy *= 1.0 + ripple * uPinch * 0.14;
+
+    // Subtle high-frequency harmonic shimmer driven by glitch/hi-hat transients
+    float shimmer =
+      sin(u * TAU * 9.0 + uTime * 4.2) *
+      cos(v * TAU * 7.0 - uTime * 3.5);
+    pos.z += shimmer * uAudioHigh * 0.22;
 
     // Helical twist around Z
     float twistAngle = (v - 0.5) * uTwist * 1.35 + sin(uTime * 0.35) * 0.08;
