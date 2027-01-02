@@ -7,6 +7,7 @@ import {
   PAGES,
   getPageBySlug,
 } from "@/config/pages";
+import { AUTHOR_NAME, AUTHOR_URL } from "@/config/site";
 import { useSceneStore } from "@/store/useSceneStore";
 import { toggleAudio } from "@/audio/toneEngine";
 import { scrollToProgress } from "./ScrollSyncManager";
@@ -178,8 +179,8 @@ export function HudOverlay() {
         </div>
       </div>
 
-      {/* Bottom Progress & Quick Jump Dots */}
-      <div className="flex items-center justify-between">
+      {/* Bottom Progress, Footer & Quick Jump Dots */}
+      <div className="relative flex flex-col items-center gap-2 md:flex-row md:items-center md:justify-between">
         <div className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
           {activePage
             ? `${activePage.number} / ${String(PAGES.length).padStart(2, "0")} — ${activePage.title}`
@@ -187,6 +188,20 @@ export function HudOverlay() {
               ? null
               : `00 / ${String(PAGES.length).padStart(2, "0")} — A/V Suite`}
         </div>
+
+        {!activePage && (
+          <footer className="pointer-events-auto font-mono text-[11px] uppercase tracking-[0.2em] opacity-70 md:absolute md:left-1/2 md:-translate-x-1/2">
+            Created by{" "}
+            <a
+              href={AUTHOR_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4 decoration-current/45 hover:opacity-100 hover:decoration-current transition-opacity"
+            >
+              {AUTHOR_NAME}
+            </a>
+          </footer>
+        )}
 
         {!isIntro && (
           <nav
