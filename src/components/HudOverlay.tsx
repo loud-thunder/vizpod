@@ -43,6 +43,9 @@ export function HudOverlay() {
       ? "border-black/20 bg-black/5 hover:bg-black/10"
       : "border-white/20 bg-white/10 hover:bg-white/20"
     : "border-black/20 bg-black/[0.06] hover:bg-black/15";
+  const mediaToggleDisplayClass = activePage
+    ? "hidden md:inline-flex"
+    : "inline-flex";
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -83,26 +86,26 @@ export function HudOverlay() {
 
   return (
     <header
-      className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-6 md:p-10 transition-colors duration-500 transform-gpu"
+      className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-4 sm:p-6 md:p-10 transition-colors duration-500 transform-gpu"
       style={{ color: fgColor }}
     >
       {/* Top Bar */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={handleGoIntro}
-          className="pointer-events-auto group flex items-center gap-3 text-left focus:outline-none cursor-pointer"
+          className="pointer-events-auto group flex items-center gap-2 sm:gap-3 text-left focus:outline-none cursor-pointer shrink-0"
         >
           <span
             className="h-2.5 w-2.5 rounded-full transition-transform duration-300 group-hover:scale-125"
             style={{ backgroundColor: accentColor }}
           />
-          <span className="font-mono text-xs uppercase tracking-[0.25em] font-semibold">
+          <span className="font-mono text-xs uppercase tracking-[0.2em] sm:tracking-[0.25em] font-semibold">
             Vizpod
           </span>
         </button>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           {!activePage && (
             <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-[0.2em] opacity-70 mr-1">
               {isIntro ? "Scroll to explore" : "Scroll or select a card"}
@@ -119,7 +122,7 @@ export function HudOverlay() {
                 : "CRT Off · C — enable CRT shader"
             }
             title="Toggle CRT scanline & fisheye shader (C)"
-            className={`pointer-events-auto inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer ${pillSurfaceClass}`}
+            className={`pointer-events-auto ${mediaToggleDisplayClass} items-center gap-1.5 sm:gap-2 rounded-full border px-2.5 sm:px-3.5 py-1.5 font-mono text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer whitespace-nowrap ${pillSurfaceClass}`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full transition-opacity duration-300 ${
@@ -142,7 +145,7 @@ export function HudOverlay() {
                 : "Sound Off · M — enable soundtrack"
             }
             title="Toggle procedural IDM soundtrack (M)"
-            className={`pointer-events-auto inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer ${pillSurfaceClass}`}
+            className={`pointer-events-auto ${mediaToggleDisplayClass} items-center gap-1.5 sm:gap-2 rounded-full border px-2.5 sm:px-3.5 py-1.5 font-mono text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer whitespace-nowrap ${pillSurfaceClass}`}
           >
             <span className="inline-flex items-end gap-[2px] h-3" aria-hidden="true">
               <span
@@ -178,10 +181,10 @@ export function HudOverlay() {
             <button
               type="button"
               onClick={handleGoGallery}
-              className={`pointer-events-auto rounded-full border px-4 py-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer ${pillSurfaceClass}`}
+              className={`pointer-events-auto rounded-full border px-2.5 sm:px-4 py-1.5 font-mono text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer whitespace-nowrap ${pillSurfaceClass}`}
             >
               ← Gallery
-              <span className="ml-2 opacity-50">· ESC</span>
+              <span className="hidden sm:inline ml-2 opacity-50">· ESC</span>
             </button>
           )}
         </div>
@@ -214,7 +217,7 @@ export function HudOverlay() {
         {!isIntro && (
           <nav
             aria-label="Page navigation"
-            className="pointer-events-auto flex items-center gap-2.5"
+            className="pointer-events-auto hidden md:flex items-center gap-2.5"
           >
             {PAGES.map((page, idx) => {
               const isActive = idx === activeDotIndex;

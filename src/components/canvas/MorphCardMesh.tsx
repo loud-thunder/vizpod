@@ -87,8 +87,13 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     const mesh = meshRef.current;
     if (!mesh) return;
 
-    const { scrollProgress, directTransition, carouselPan, contentOpacity } =
-      useSceneStore.getState();
+    const {
+      scrollProgress,
+      directTransition,
+      carouselPan,
+      mobileCardIndex,
+      contentOpacity,
+    } = useSceneStore.getState();
 
     const isIncoming = directTransition?.toSlide === index + 2;
     const isOutgoing = directTransition?.fromSlide === index + 2;
@@ -123,19 +128,30 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
     }
     const m = morphRef.current;
 
-    damp(hoverRef, "current", isHovered ? 1 : 0, 0.15, delta);
-    damp(panRef, "current", carouselPan, 0.18, delta);
-
-    // Determine card dimensions in gallery carousel (responsive to viewport)
+    const isCompact = viewport.width < 7 || isMobileViewport();
     const total = PAGES.length;
     const halfSpan = (total - 1) / 2;
-    const centerIndex = halfSpan + panRef.current * Math.max(0, halfSpan - 0.5);
+
+    damp(hoverRef, "current", isHovered ? 1 : 0, 0.15, delta);
+    damp(
+      panRef,
+      "current",
+      isCompact ? mobileCardIndex : carouselPan,
+      0.16,
+      delta
+    );
+
+    // Determine card dimensions in gallery carousel (responsive to viewport)
+    const centerIndex = isCompact
+      ? panRef.current
+      : halfSpan + panRef.current * Math.max(0, halfSpan - 0.5);
     const relOffset = index - centerIndex;
 
-    const isCompact = viewport.width < 7;
-    const cardW = isCompact ? Math.min(1.45, viewport.width * 0.34) : 1.78;
+    const cardW = isCompact ? Math.min(2.35, viewport.width * 0.62) : 1.78;
     const cardH = cardW * 1.38;
-    const spacing = isCompact ? cardW * 1.05 : 2.12;
+    const spacing = isCompact
+      ? Math.max(viewport.width * 1.15, cardW * 1.75)
+      : 2.12;
 
     // Intro-to-Gallery reveal [0..1]: at 0 cards are hidden below; as scrolling starts they slide up and fade in
     const galleryReveal = directTransition
@@ -145,13 +161,22 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
           directTransition.progress
         )
       : THREE.MathUtils.smoothstep(scrollProgress, 0, 1);
-    const cardOpacity = isSlideToSlideDirect
-      ? isIncoming
-        ? directTransition!.progress
-        : isOutgoing
-          ? 1
-          : 0
-      : THREE.MathUtils.smoothstep(galleryReveal, 0.15, 0.75);
+    const mobileFocusFade = isCompact
+      ? THREE.MathUtils.lerp(
+          THREE.MathUtils.clamp(1 - Math.abs(relOffset) * 1.15, 0, 1),
+          1,
+          m
+        )
+      : 1;
+    const cardOpacity =
+      (isSlideToSlideDirect
+        ? isIncoming
+          ? directTransition!.progress
+          : isOutgoing
+            ? 1
+            : 0
+        : THREE.MathUtils.smoothstep(galleryReveal, 0.15, 0.75)) *
+      mobileFocusFade;
     const introOffsetY = THREE.MathUtils.lerp(-viewport.height * 0.72, 0, galleryReveal);
     const introOffsetZ = THREE.MathUtils.lerp(-0.9, 0, galleryReveal);
 
@@ -233,12 +258,15 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
       ? THREE.MathUtils.smoothstep(galleryReveal, 0.35, 0.9)
       : THREE.MathUtils.smoothstep(scrollProgress, 0.35, 0.9);
     const labelOpacity =
-      Math.max(0, 1 - maxAnyMorph * 3.5) * introLabelFade * contentOpacity;
+      Math.max(0, 1 - maxAnyMorph * 3.5) *
+      introLabelFade *
+      contentOpacity *
+      mobileFocusFade;
     if (labelOpacity > 0.01) {
       projVec.copy(mesh.position).project(camera);
       const screenX = (projVec.x * 0.5 + 0.5) * size.width;
       const screenY = (-projVec.y * 0.5 + 0.5) * size.height;
-      const labelScale = isCompact ? 0.78 : 1.0;
+      const labelScale = 1.0;
       updateCardLabelDOM(page.slug, screenX, screenY, labelScale, labelOpacity);
     } else {
       updateCardLabelDOM(page.slug, 0, 0, 1, 0);
@@ -247,6 +275,7 @@ export function MorphCardMesh({ page, index }: MorphCardMeshProps) {
 
   const handleClick = (e: { stopPropagation: () => void }) => {
     e.stopPropagation();
+    useSceneStore.getState().setMobileCardIndex(index);
     scrollToProgress(index + 2);
   };
 

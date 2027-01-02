@@ -8,6 +8,7 @@ import {
   useSceneStore,
 } from "@/store/useSceneStore";
 import { scrollToProgress } from "@/components/ScrollSyncManager";
+import { useIsMobileViewport } from "@/components/canvas/deviceProfile";
 
 function computeSectionState(
   scrollProgress: number,
@@ -67,6 +68,9 @@ function computeSectionState(
 
 export default function GalleryHomePage() {
   const nudgeCarouselPan = useSceneStore((s) => s.nudgeCarouselPan);
+  const mobileCardIndex = useSceneStore((s) => s.mobileCardIndex);
+  const stepMobileCard = useSceneStore((s) => s.stepMobileCard);
+  const isMobile = useIsMobileViewport();
 
   const introSectionRef = useRef<HTMLElement>(null);
   const introInteractiveRef = useRef<HTMLDivElement>(null);
@@ -197,25 +201,54 @@ export default function GalleryHomePage() {
           ref={galleryInteractiveRef}
           className="flex items-center gap-3 pointer-events-none"
         >
-          <button
-            type="button"
-            aria-label="Pan carousel left"
-            onClick={() => nudgeCarouselPan(-0.28)}
-            className="rounded-full border border-black/20 bg-black/[0.06] px-4 py-1.5 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] transition-all hover:bg-black/15 cursor-pointer"
-          >
-            ← Pan
-          </button>
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-black/65">
-            Move pointer or pan
-          </span>
-          <button
-            type="button"
-            aria-label="Pan carousel right"
-            onClick={() => nudgeCarouselPan(0.28)}
-            className="rounded-full border border-black/20 bg-black/[0.06] px-4 py-1.5 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] transition-all hover:bg-black/15 cursor-pointer"
-          >
-            Pan →
-          </button>
+          {isMobile ? (
+            <>
+              <button
+                type="button"
+                aria-label="Previous card"
+                disabled={mobileCardIndex === 0}
+                onClick={() => stepMobileCard(-1)}
+                className="min-h-[44px] rounded-full border border-black/20 bg-black/[0.06] px-5 py-2 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] transition-all hover:bg-black/15 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                ← Prev
+              </button>
+              <span className="font-mono text-xs uppercase tracking-[0.2em] text-black/75 min-w-[56px]">
+                {String(mobileCardIndex + 1).padStart(2, "0")} /{" "}
+                {String(PAGES.length).padStart(2, "0")}
+              </span>
+              <button
+                type="button"
+                aria-label="Next card"
+                disabled={mobileCardIndex === PAGES.length - 1}
+                onClick={() => stepMobileCard(1)}
+                className="min-h-[44px] rounded-full border border-black/20 bg-black/[0.06] px-5 py-2 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] transition-all hover:bg-black/15 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Next →
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                aria-label="Pan carousel left"
+                onClick={() => nudgeCarouselPan(-0.28)}
+                className="rounded-full border border-black/20 bg-black/[0.06] px-4 py-1.5 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] transition-all hover:bg-black/15 cursor-pointer"
+              >
+                ← Pan
+              </button>
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-black/65">
+                Move pointer or pan
+              </span>
+              <button
+                type="button"
+                aria-label="Pan carousel right"
+                onClick={() => nudgeCarouselPan(0.28)}
+                className="rounded-full border border-black/20 bg-black/[0.06] px-4 py-1.5 font-mono text-xs uppercase tracking-[0.18em] text-[#09090B] transition-all hover:bg-black/15 cursor-pointer"
+              >
+                Pan →
+              </button>
+            </>
+          )}
         </div>
       </section>
     </div>
