@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { PAGES, getPageIndexBySlug } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
+import { isMobileViewport } from "./canvas/deviceProfile";
 
 const MAX_SLIDE = PAGES.length + 1;
 const INTRO_GALLERY_DURATION = 0.5;
@@ -334,6 +335,7 @@ export function ScrollSyncManager() {
     rafId = requestAnimationFrame(raf);
 
     const onWheel = (e: WheelEvent) => {
+      if (isMobileViewport() && currentSlideRef.current >= 2) return;
       e.preventDefault();
 
       // Ignore horizontal-dominant gestures and zero deltas
@@ -390,18 +392,27 @@ export function ScrollSyncManager() {
     };
 
     const onTouchStart = (e: TouchEvent) => {
+      if (isMobileViewport() && currentSlideRef.current >= 2) {
+        touchStartYRef.current = null;
+        return;
+      }
       if (e.touches.length === 1) {
         touchStartYRef.current = e.touches[0].clientY;
       }
     };
 
     const onTouchMove = (e: TouchEvent) => {
+      if (isMobileViewport() && currentSlideRef.current >= 2) return;
       if (e.cancelable) {
         e.preventDefault();
       }
     };
 
     const onTouchEnd = (e: TouchEvent) => {
+      if (isMobileViewport() && currentSlideRef.current >= 2) {
+        touchStartYRef.current = null;
+        return;
+      }
       if (touchStartYRef.current === null) return;
       const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
       const deltaY = touchStartYRef.current - endY;
