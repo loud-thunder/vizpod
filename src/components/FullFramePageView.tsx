@@ -55,17 +55,21 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
   const accentTextColor = getContrastTextColor(page.accentColor);
 
   return (
-    <article
-      className={`w-full max-w-5xl px-6 md:px-12 py-20 will-change-[opacity] ${
+    <div
+      className={`h-full w-full overflow-y-auto overflow-x-hidden overscroll-y-contain flex justify-center items-start md:items-center ${
         isInteractive ? "pointer-events-auto" : "pointer-events-none"
       }`}
-      style={{ color: page.textColor, opacity: contentOpacity }}
+      style={{ opacity: contentOpacity }}
       aria-hidden={!isInteractive}
     >
-      <div className="flex flex-col gap-10">
+      <article
+        className="w-full max-w-5xl px-5 sm:px-6 md:px-12 pt-20 pb-12 md:py-20 will-change-[opacity]"
+        style={{ color: page.textColor }}
+      >
+        <div className="flex flex-col gap-6 md:gap-10">
         {/* Eyebrow & Hero */}
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-3 font-mono text-xs uppercase tracking-[0.22em] opacity-85">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3 font-mono text-xs uppercase tracking-[0.22em] opacity-85">
             <span
               className="inline-block h-2 w-2 rounded-full"
               style={{ backgroundColor: page.accentColor }}
@@ -135,12 +139,12 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
         </div>
 
         {/* Footer Page Navigation */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-nowrap items-center justify-between gap-2 sm:gap-3 pt-2">
+          <div className="contents md:flex md:items-center md:gap-3">
             <button
               type="button"
               onClick={() => navigateTo(prevPage)}
-              className={`inline-flex items-center rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] backdrop-blur-md transition-transform hover:scale-105 ${cardSurfaceBorder}`}
+              className={`inline-flex items-center rounded-full border px-3.5 sm:px-5 py-2.5 font-mono text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.18em] whitespace-nowrap backdrop-blur-md transition-transform hover:scale-105 ${cardSurfaceBorder}`}
               style={frostedSurfaceStyle}
             >
               ← Back
@@ -152,7 +156,7 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
               rel="noopener noreferrer"
               aria-label="View on GitHub"
               title="View on GitHub"
-              className={`inline-flex items-center gap-2 rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] backdrop-blur-md transition-transform hover:scale-105 ${cardSurfaceBorder}`}
+              className={`inline-flex items-center gap-2 rounded-full border px-3.5 sm:px-5 py-2.5 font-mono text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.18em] whitespace-nowrap backdrop-blur-md transition-transform hover:scale-105 ${cardSurfaceBorder}`}
               style={frostedSurfaceStyle}
             >
               <svg
@@ -170,7 +174,7 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
           <button
             type="button"
             onClick={() => navigateTo(nextPage)}
-            className="inline-flex items-center rounded-full px-5 py-2.5 font-mono text-xs uppercase tracking-[0.18em] font-semibold transition-transform hover:scale-105"
+            className="inline-flex items-center rounded-full px-3.5 sm:px-5 py-2.5 font-mono text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.18em] whitespace-nowrap font-semibold transition-transform hover:scale-105"
             style={{
               backgroundColor: page.accentColor,
               color: accentTextColor,
@@ -179,7 +183,8 @@ export function FullFramePageView({ page }: FullFramePageViewProps) {
             Next →
           </button>
         </div>
-      </div>
-    </article>
+        </div>
+      </article>
+    </div>
   );
 }

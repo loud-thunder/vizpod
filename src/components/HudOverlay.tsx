@@ -90,7 +90,17 @@ export function HudOverlay() {
       style={{ color: fgColor }}
     >
       {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2">
+      <div
+        className={`flex items-center justify-between gap-2 ${
+          activePage
+            ? `rounded-full px-3.5 py-2 backdrop-blur-md border md:rounded-none md:px-0 md:py-0 md:backdrop-blur-none md:border-0 md:bg-transparent ${
+                isLightTheme
+                  ? "bg-white/70 border-black/10"
+                  : "bg-black/45 border-white/10"
+              }`
+            : ""
+        }`}
+      >
         <button
           type="button"
           onClick={handleGoIntro}
@@ -192,7 +202,11 @@ export function HudOverlay() {
 
       {/* Bottom Progress, Footer & Quick Jump Dots */}
       <div className="relative flex flex-col items-center gap-2 md:flex-row md:items-center md:justify-between">
-        <div className="font-mono text-[11px] uppercase tracking-[0.2em] opacity-70">
+        <div
+          className={`font-mono text-[11px] uppercase tracking-[0.2em] opacity-70 ${
+            activePage ? "hidden md:block" : ""
+          }`}
+        >
           {activePage
             ? `${activePage.number} / ${String(PAGES.length).padStart(2, "0")} — ${activePage.title}`
             : isIntro
