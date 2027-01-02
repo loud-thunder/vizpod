@@ -6,9 +6,9 @@ export interface AudioAnalysis {
   active: boolean;
   /** Sub-bass & kick energy [0..1] */
   low: number;
-  /** FM percussion & bassline energy [0..1] */
+  /** Piano, strings, horns & bassline energy [0..1] */
   mid: number;
-  /** Micro-glitch clicks & hi-hats [0..1] */
+  /** Piano upper harmonics & soft muted tick [0..1] */
   high: number;
   /** Fast-attack / exponential-decay kick pulse [0..1] */
   beat: number;
@@ -31,39 +31,45 @@ interface ProjectSonicTint {
   rootShift: number;
   /** Master melodic filter cutoff in Hz */
   filterHz: number;
-  /** Ping-pong delay wet amount [0..1] */
-  delayWet: number;
+  /** Reverb wet mix [0..1] */
+  reverbWet: number;
 }
 
 const DEFAULT_SONIC_TINT: ProjectSonicTint = {
   rootShift: 0,
-  filterHz: 950,
-  delayWet: 0.22,
+  filterHz: 1250,
+  reverbWet: 0.34,
 };
 
-// Deterministic subtle harmonic & filter shifts per project
+// Deterministic subtle harmonic & warmth shifts per project
 const PROJECT_SONIC_TINTS: Record<string, ProjectSonicTint> = {
-  frameshot: { rootShift: 0, filterHz: 1150, delayWet: 0.24 },
-  "ninja-shader": { rootShift: 2, filterHz: 1750, delayWet: 0.28 },
-  "blender-lfo": { rootShift: 5, filterHz: 1300, delayWet: 0.3 },
-  "3d-mix": { rootShift: 7, filterHz: 1500, delayWet: 0.25 },
-  "video-solver": { rootShift: 3, filterHz: 1900, delayWet: 0.34 },
-  "liquid-book": { rootShift: -2, filterHz: 1050, delayWet: 0.32 },
-  "time-shift": { rootShift: 10, filterHz: 2100, delayWet: 0.36 },
-  "vid-remix": { rootShift: 4, filterHz: 1450, delayWet: 0.26 },
-  "neo-art": { rootShift: -4, filterHz: 1200, delayWet: 0.3 },
-  "abstract-flight": { rootShift: 7, filterHz: 1650, delayWet: 0.35 },
-  "ninja-viz": { rootShift: 5, filterHz: 2050, delayWet: 0.32 },
-  represent: { rootShift: 0, filterHz: 1250, delayWet: 0.2 },
-  diffuser: { rootShift: 3, filterHz: 2250, delayWet: 0.34 },
+  frameshot: { rootShift: 0, filterHz: 1350, reverbWet: 0.36 },
+  "ninja-shader": { rootShift: 2, filterHz: 1700, reverbWet: 0.32 },
+  "blender-lfo": { rootShift: 5, filterHz: 1450, reverbWet: 0.35 },
+  "3d-mix": { rootShift: -5, filterHz: 1550, reverbWet: 0.36 },
+  "video-solver": { rootShift: 3, filterHz: 1850, reverbWet: 0.38 },
+  "liquid-book": { rootShift: -2, filterHz: 1200, reverbWet: 0.42 },
+  "time-shift": { rootShift: -4, filterHz: 1750, reverbWet: 0.38 },
+  "vid-remix": { rootShift: 4, filterHz: 1500, reverbWet: 0.34 },
+  "neo-art": { rootShift: -4, filterHz: 1300, reverbWet: 0.4 },
+  "abstract-flight": { rootShift: -5, filterHz: 1650, reverbWet: 0.42 },
+  "ninja-viz": { rootShift: 5, filterHz: 1800, reverbWet: 0.34 },
+  represent: { rootShift: 0, filterHz: 1400, reverbWet: 0.32 },
+  diffuser: { rootShift: 3, filterHz: 1900, reverbWet: 0.36 },
 };
 
-const MINOR_SCALE_OFFSETS = [0, 3, 5, 7, 10, 12, 15];
-const KICK_PATTERN = [1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0];
-const FM_PATTERN = [0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0];
-const GLITCH_PATTERN = [1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1];
-const BASS_STEPS = [0, -1, 0, -1, 3, -1, 2, -1, 0, -1, 4, -1, 1, -1, 2, -1];
-const PLUCK_STEPS = [0, -1, -1, 4, -1, -1, 2, -1, -1, 5, -1, -1, 3, -1, -1, -1];
+// 4-bar minor progression (i -> VI -> III -> VII) in semitones above root
+const CHORD_PROGRESSION = [
+  { bass: 0, notes: [0, 3, 7, 10] }, // i (Cm7)
+  { bass: 8, notes: [8, 12, 15, 19] }, // VI (Abmaj7)
+  { bass: 3, notes: [3, 7, 10, 14] }, // III (Ebmaj7)
+  { bass: 10, notes: [10, 14, 17, 22] }, // VII (Bb6/9)
+];
+
+// Gentle 108 BPM electronic hybrid rhythm
+const KICK_PATTERN = [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0];
+const TICK_PATTERN = [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0];
+const PIANO_ARP_STEPS = [0, -1, 1, -1, 2, -1, 3, -1, 1, -1, 2, -1, 0, -1, 3, -1];
 
 function midiToFreq(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
@@ -73,13 +79,14 @@ interface EngineGraph {
   Tone: typeof ToneType;
   masterGain: ToneType.Gain;
   melodicFilter: ToneType.Filter;
-  delay: ToneType.PingPongDelay;
+  reverb: ToneType.Reverb;
   fft: ToneType.FFT;
   kick: ToneType.MembraneSynth;
-  fmPerc: ToneType.FMSynth;
-  glitch: ToneType.NoiseSynth;
+  mutedTick: ToneType.NoiseSynth;
   bass: ToneType.MonoSynth;
-  pluck: ToneType.PolySynth;
+  piano: ToneType.PolySynth;
+  strings: ToneType.PolySynth;
+  horns: ToneType.PolySynth;
   sequence: ToneType.Sequence;
   unsubscribeStore: () => void;
 }
@@ -108,8 +115,8 @@ function getActiveTint(): ProjectSonicTint {
 
 function applySonicTint(g: EngineGraph, tint: ProjectSonicTint) {
   currentTint = tint;
-  g.melodicFilter.frequency.rampTo(tint.filterHz, 0.45);
-  g.delay.wet.rampTo(tint.delayWet, 0.45);
+  g.melodicFilter.frequency.rampTo(tint.filterHz, 0.55);
+  g.reverb.wet.rampTo(tint.reverbWet, 0.55);
 }
 
 async function ensureGraph(): Promise<EngineGraph> {
@@ -122,125 +129,203 @@ async function ensureGraph(): Promise<EngineGraph> {
   const masterGain = new Tone.Gain(0).connect(limiter);
   masterGain.connect(fft);
 
-  const delay = new Tone.PingPongDelay({
-    delayTime: "8n.",
-    feedback: 0.34,
-    wet: DEFAULT_SONIC_TINT.delayWet,
+  // Lush warm reverb replacing ping-pong delay
+  const reverb = new Tone.Reverb({
+    decay: 3.4,
+    preDelay: 0.03,
+    wet: DEFAULT_SONIC_TINT.reverbWet,
   }).connect(masterGain);
 
   const melodicFilter = new Tone.Filter({
     type: "lowpass",
     frequency: DEFAULT_SONIC_TINT.filterHz,
-    Q: 2.4,
-  }).connect(delay);
+    Q: 0.9,
+  }).connect(reverb);
   melodicFilter.connect(masterGain);
 
+  // Soft, deep electronic sub-kick
   const kick = new Tone.MembraneSynth({
-    pitchDecay: 0.032,
-    octaves: 5.5,
+    pitchDecay: 0.03,
+    octaves: 4.5,
     oscillator: { type: "sine" },
     envelope: {
-      attack: 0.002,
-      decay: 0.24,
+      attack: 0.004,
+      decay: 0.26,
       sustain: 0.0,
-      release: 0.12,
+      release: 0.14,
     },
-    volume: -4,
+    volume: -6,
   }).connect(masterGain);
 
-  const fmPerc = new Tone.FMSynth({
-    harmonicity: 3.5,
-    modulationIndex: 14,
-    oscillator: { type: "triangle" },
-    envelope: { attack: 0.001, decay: 0.075, sustain: 0, release: 0.05 },
-    modulation: { type: "square" },
-    modulationEnvelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.03 },
-    volume: -12,
-  }).connect(delay);
+  // Quiet, low-passed muted rhythmic tick for hybrid texture
+  const tickFilter = new Tone.Filter({
+    type: "lowpass",
+    frequency: 1550,
+    Q: 1.1,
+  }).connect(reverb);
+  tickFilter.connect(masterGain);
 
-  const glitchFilter = new Tone.Filter({
-    type: "bandpass",
-    frequency: 4200,
-    Q: 2.0,
-  }).connect(delay);
-  glitchFilter.connect(masterGain);
-
-  const glitch = new Tone.NoiseSynth({
-    noise: { type: "white" },
+  const mutedTick = new Tone.NoiseSynth({
+    noise: { type: "pink" },
     envelope: {
-      attack: 0.001,
-      decay: 0.022,
+      attack: 0.002,
+      decay: 0.025,
       sustain: 0,
       release: 0.015,
     },
-    volume: -16,
-  }).connect(glitchFilter);
+    volume: -24,
+  }).connect(tickFilter);
 
+  // Warm rounded sub-bass
   const bass = new Tone.MonoSynth({
-    oscillator: { type: "sawtooth" },
-    filter: { Q: 2.5, type: "lowpass", rolloff: -24 },
-    envelope: { attack: 0.005, decay: 0.18, sustain: 0.15, release: 0.14 },
-    filterEnvelope: {
-      attack: 0.005,
-      decay: 0.14,
-      sustain: 0.1,
-      release: 0.12,
-      baseFrequency: 95,
-      octaves: 2.4,
-    },
-    volume: -9,
-  }).connect(melodicFilter);
-
-  const pluck = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: "triangle" },
-    envelope: { attack: 0.004, decay: 0.24, sustain: 0.05, release: 0.32 },
-    volume: -14,
+    filter: { Q: 1.2, type: "lowpass", rolloff: -24 },
+    envelope: { attack: 0.015, decay: 0.35, sustain: 0.4, release: 0.35 },
+    filterEnvelope: {
+      attack: 0.02,
+      decay: 0.25,
+      sustain: 0.2,
+      release: 0.3,
+      baseFrequency: 85,
+      octaves: 1.6,
+    },
+    volume: -8,
+  }).connect(masterGain);
+
+  // Warm felt piano (soft triangle/sine body, damped high end)
+  const pianoFilter = new Tone.Filter({
+    type: "lowpass",
+    frequency: 1650,
+    Q: 0.7,
   }).connect(melodicFilter);
 
-  Tone.getTransport().bpm.value = 118;
+  const piano = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: "triangle" },
+    envelope: {
+      attack: 0.008,
+      decay: 0.85,
+      sustain: 0.18,
+      release: 0.9,
+    },
+    volume: -10,
+  }).connect(pianoFilter);
+  piano.maxPolyphony = 8;
 
-  let barCount = 0;
+  // Lush detuned strings pad with chorus
+  const stringChorus = new Tone.Chorus({
+    frequency: 0.8,
+    delayTime: 3.5,
+    depth: 0.45,
+    wet: 0.38,
+  })
+    .start()
+    .connect(melodicFilter);
+
+  const stringFilter = new Tone.Filter({
+    type: "lowpass",
+    frequency: 1450,
+    Q: 0.6,
+  }).connect(stringChorus);
+
+  const strings = new Tone.PolySynth(Tone.Synth, {
+    oscillator: {
+      type: "fatsawtooth",
+      count: 3,
+      spread: 24,
+    },
+    envelope: {
+      attack: 0.48,
+      decay: 0.6,
+      sustain: 0.78,
+      release: 1.5,
+    },
+    volume: -17,
+  }).connect(stringFilter);
+  strings.maxPolyphony = 6;
+
+  // Warm French horn / brass swells via low-pass filter envelope
+  const hornFilter = new Tone.Filter({
+    type: "lowpass",
+    frequency: 980,
+    Q: 1.4,
+  }).connect(melodicFilter);
+
+  const horns = new Tone.PolySynth(Tone.AMSynth, {
+    harmonicity: 1.0,
+    oscillator: { type: "sawtooth" },
+    envelope: {
+      attack: 0.24,
+      decay: 0.45,
+      sustain: 0.65,
+      release: 1.1,
+    },
+    modulation: { type: "triangle" },
+    modulationEnvelope: {
+      attack: 0.28,
+      decay: 0.4,
+      sustain: 0.5,
+      release: 0.8,
+    },
+    volume: -15,
+  }).connect(hornFilter);
+  horns.maxPolyphony = 4;
+
+  Tone.getTransport().bpm.value = 108;
+
+  let barCount = -1;
   const steps = Array.from({ length: 16 }, (_, i) => i);
 
   const sequence = new Tone.Sequence(
     (time, step) => {
       if (step === 0) barCount++;
+      const chordIdx = ((barCount % CHORD_PROGRESSION.length) + CHORD_PROGRESSION.length) % CHORD_PROGRESSION.length;
+      const chord = CHORD_PROGRESSION[chordIdx];
       const rootMidi = 36 + currentTint.rootShift; // C2 +/- project shift
 
-      // Sub-kick
+      // Gentle sub-kick pulse
       if (KICK_PATTERN[step]) {
-        kick.triggerAttackRelease("C1", "16n", time, 0.92);
+        kick.triggerAttackRelease("C1", "8n", time, 0.82);
         Tone.getDraw().schedule(() => {
           beatImpulse = 1;
         }, time);
       }
 
-      // Tight FM percussion & micro-variations every 4th bar
-      if (FM_PATTERN[step] || (barCount % 4 === 3 && step === 15)) {
-        const fmNote = midiToFreq(60 + currentTint.rootShift + ((step * 5) % 12));
-        fmPerc.harmonicity.setValueAtTime(step % 3 === 0 ? 3.5 : 5.2, time);
-        fmPerc.triggerAttackRelease(fmNote, "32n", time, 0.55);
+      // Very quiet low-passed rhythmic tick
+      if (TICK_PATTERN[step]) {
+        mutedTick.triggerAttackRelease("32n", time, step === 6 ? 0.5 : 0.32);
       }
 
-      // Micro-glitch clicks
-      if (GLITCH_PATTERN[step] && (step % 2 === 0 || barCount % 2 === 1)) {
-        glitchFilter.frequency.setValueAtTime(2800 + ((step * 673) % 4200), time);
-        glitch.triggerAttackRelease("64n", time, step % 4 === 0 ? 0.65 : 0.35);
+      // Bar downbeat: sustained strings pad + warm bass + horn swells (bars 0 & 2)
+      if (step === 0) {
+        const bassFreq = midiToFreq(rootMidi + chord.bass);
+        bass.triggerAttackRelease(bassFreq, "2n.", time, 0.78);
+
+        const stringNotes = chord.notes.map((n) => midiToFreq(rootMidi + 24 + n));
+        strings.triggerAttackRelease(stringNotes, "1m", time, 0.55);
+
+        if (chordIdx % 2 === 0) {
+          const hornNotes = [
+            midiToFreq(rootMidi + 12 + chord.notes[0]),
+            midiToFreq(rootMidi + 12 + chord.notes[2]),
+          ];
+          horns.triggerAttackRelease(hornNotes, "2n.", time, 0.62);
+        }
       }
 
-      // Minimal bassline
-      const bassIdx = BASS_STEPS[step];
-      if (bassIdx >= 0) {
-        const freq = midiToFreq(rootMidi + MINOR_SCALE_OFFSETS[bassIdx]);
-        bass.triggerAttackRelease(freq, "16n", time, 0.78);
+      // Secondary bass anticipation on step 10
+      if (step === 10) {
+        const fifthMidi = rootMidi + chord.bass + 7;
+        bass.triggerAttackRelease(midiToFreq(fifthMidi), "8n", time, 0.55);
       }
 
-      // Sparse harmonic plucks
-      const pluckIdx = PLUCK_STEPS[step];
-      if (pluckIdx >= 0) {
-        const note1 = midiToFreq(rootMidi + 24 + MINOR_SCALE_OFFSETS[pluckIdx]);
-        const note2 = midiToFreq(rootMidi + 24 + MINOR_SCALE_OFFSETS[(pluckIdx + 2) % 7]);
-        pluck.triggerAttackRelease([note1, note2], "16n", time, 0.45);
+      // Expressive felt-piano arpeggios in mid register
+      const arpSlot = PIANO_ARP_STEPS[step];
+      if (arpSlot >= 0) {
+        const noteInterval = chord.notes[arpSlot % chord.notes.length];
+        const octaveOffset = step === 0 ? 12 : 24;
+        const pianoFreq = midiToFreq(rootMidi + octaveOffset + noteInterval);
+        const velocity = step === 0 ? 0.65 : 0.44 + (step % 4 === 2 ? 0.08 : 0);
+        piano.triggerAttackRelease(pianoFreq, "4n", time, velocity);
       }
     },
     steps,
@@ -253,13 +338,14 @@ async function ensureGraph(): Promise<EngineGraph> {
     Tone,
     masterGain,
     melodicFilter,
-    delay,
+    reverb,
     fft,
     kick,
-    fmPerc,
-    glitch,
+    mutedTick,
     bass,
-    pluck,
+    piano,
+    strings,
+    horns,
     sequence,
     unsubscribeStore: () => {},
   };
@@ -291,7 +377,7 @@ export async function startAudio(): Promise<void> {
     if (transport.state !== "started") {
       transport.start("+0.02");
     }
-    g.masterGain.gain.rampTo(0.85, 0.18);
+    g.masterGain.gain.rampTo(0.88, 0.22);
     audioAnalysis.active = true;
     useSceneStore.getState().setAudioEnabled(true);
   })();
@@ -309,12 +395,12 @@ export function stopAudio(): void {
 
   if (!graph) return;
   const g = graph;
-  g.masterGain.gain.rampTo(0, 0.12);
+  g.masterGain.gain.rampTo(0, 0.14);
   setTimeout(() => {
     if (!useSceneStore.getState().audioEnabled) {
       g.Tone.getTransport().pause();
     }
-  }, 150);
+  }, 160);
 }
 
 export async function toggleAudio(): Promise<void> {
@@ -352,14 +438,14 @@ export function sampleAudioAnalysis(delta: number): AudioAnalysis {
     const targetLow = lowSum / 4;
 
     let midSum = 0;
-    for (let i = 4; i < 16; i++) midSum += dbToNorm(bins[i], -84, -30);
+    for (let i = 4; i < 16; i++) midSum += dbToNorm(bins[i], -84, -32);
     const targetMid = midSum / 12;
 
     let highSum = 0;
-    for (let i = 16; i < 36; i++) highSum += dbToNorm(bins[i], -92, -38);
+    for (let i = 16; i < 36; i++) highSum += dbToNorm(bins[i], -96, -46);
     const targetHigh = highSum / 20;
 
-    const smooth = 1 - Math.exp(-16 * delta);
+    const smooth = 1 - Math.exp(-15 * delta);
     audioAnalysis.low += (targetLow - audioAnalysis.low) * smooth;
     audioAnalysis.mid += (targetMid - audioAnalysis.mid) * smooth;
     audioAnalysis.high += (targetHigh - audioAnalysis.high) * smooth;
@@ -369,7 +455,7 @@ export function sampleAudioAnalysis(delta: number): AudioAnalysis {
     audioAnalysis.beat = beatImpulse;
   }
   beatImpulse = 0;
-  audioAnalysis.beat *= Math.exp(-7.5 * delta);
+  audioAnalysis.beat *= Math.exp(-7.0 * delta);
 
   return audioAnalysis;
 }
