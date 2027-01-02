@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { GALLERY_BG_COLOR, PAGES } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
+import { isMobileViewport } from "./deviceProfile";
 import { MorphCardMesh, computeCardMorph } from "./MorphCardMesh";
 import { WireframeBackdrop } from "./WireframeBackdrop";
 import { CrtPostEffect } from "./CrtPostEffect";
@@ -87,6 +88,14 @@ export function WebGLStage() {
   const activeSlug = useSceneStore((s) => s.activeSlug);
   const setCarouselPan = useSceneStore((s) => s.setCarouselPan);
   const nudgeCarouselPan = useSceneStore((s) => s.nudgeCarouselPan);
+  const [mounted, setMounted] = useState(false);
+
+  const isMobile = useMemo(() => isMobileViewport(), []);
+
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(rafId);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -111,12 +120,12 @@ export function WebGLStage() {
   return (
     <div
       onPointerMove={handlePointerMove}
-      className={`fixed inset-0 z-0 transition-opacity ${
-        activeSlug ? "pointer-events-none" : "pointer-events-auto"
-      }`}
+      className={`fixed inset-0 z-0 transition-opacity duration-500 ${
+        mounted ? "opacity-100" : "opacity-0"
+      } ${activeSlug ? "pointer-events-none" : "pointer-events-auto"}`}
     >
       <Canvas
-        dpr={[1, 2]}
+        dpr={isMobile ? [1, 1.5] : [1, 2]}
         camera={{ position: [0, 0, 8], fov: 45, near: 0.1, far: 100 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >

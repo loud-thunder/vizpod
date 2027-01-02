@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { audioAnalysis } from "@/audio/toneEngine";
+import { isMobileViewport } from "./deviceProfile";
 import { useSceneStore } from "@/store/useSceneStore";
 import {
   crtPostFragmentShader,
@@ -35,13 +36,14 @@ export function CrtPostEffect() {
   }, []);
 
   const renderTarget = useMemo(() => {
+    const isMobile = isMobileViewport();
     return new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       type: THREE.HalfFloatType,
       depthBuffer: true,
       stencilBuffer: false,
-      samples: gl.capabilities.isWebGL2 ? 2 : 0,
+      samples: !isMobile && gl.capabilities.isWebGL2 ? 2 : 0,
     });
   }, [gl]);
 

@@ -9,7 +9,7 @@ import {
   SITE_TITLE,
   SITE_URL,
 } from "@/config/site";
-import { WebGLStage } from "@/components/canvas/WebGLStage";
+import { DeferredWebGLStage } from "@/components/canvas/DeferredWebGLStage";
 import { ScrollSyncManager } from "@/components/ScrollSyncManager";
 import { HudOverlay } from "@/components/HudOverlay";
 import { CrtScreenOverlay } from "@/components/CrtScreenOverlay";
@@ -74,8 +74,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
       <body className="bg-[#FACC15] text-[#09090B] selection:bg-black/15">
-        {/* Persistent 3D WebGL Canvas */}
-        <WebGLStage />
+        {/* Persistent 3D WebGL Canvas (deferred past first paint) */}
+        <DeferredWebGLStage />
 
         {/* Persistent Smooth Scroll & Route Sync */}
         <ScrollSyncManager />

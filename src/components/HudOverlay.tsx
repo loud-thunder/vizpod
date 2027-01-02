@@ -113,7 +113,11 @@ export function HudOverlay() {
             type="button"
             onClick={toggleCrt}
             aria-pressed={crtEnabled}
-            aria-label={crtEnabled ? "Disable CRT shader (C)" : "Enable CRT shader (C)"}
+            aria-label={
+              crtEnabled
+                ? "CRT On · C — disable CRT shader"
+                : "CRT Off · C — enable CRT shader"
+            }
             title="Toggle CRT scanline & fisheye shader (C)"
             className={`pointer-events-auto inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer ${pillSurfaceClass}`}
           >
@@ -132,7 +136,11 @@ export function HudOverlay() {
             type="button"
             onClick={() => void toggleAudio()}
             aria-pressed={audioEnabled}
-            aria-label={audioEnabled ? "Mute soundtrack (M)" : "Enable soundtrack (M)"}
+            aria-label={
+              audioEnabled
+                ? "Sound On · M — mute soundtrack"
+                : "Sound Off · M — enable soundtrack"
+            }
             title="Toggle procedural IDM soundtrack (M)"
             className={`pointer-events-auto inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-xs uppercase tracking-[0.18em] transition-all duration-300 hover:scale-105 cursor-pointer ${pillSurfaceClass}`}
           >
