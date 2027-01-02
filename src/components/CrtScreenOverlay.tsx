@@ -22,7 +22,7 @@ export function CrtScreenOverlay() {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            "repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0, 0, 0, 0.045) 2px, rgba(0, 0, 0, 0.045) 3px)",
+            "repeating-linear-gradient(to bottom, transparent 0px, transparent 2px, rgba(0, 0, 0, 0.025) 2px, rgba(0, 0, 0, 0.025) 3px)",
         }}
       />
     </div>
