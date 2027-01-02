@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { GALLERY_BG_COLOR, PAGES } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
-import { isMobileViewport } from "./deviceProfile";
+import { isMobileViewport, useIsMobileViewport } from "./deviceProfile";
 import { MorphCardMesh, computeCardMorph } from "./MorphCardMesh";
 import { WireframeBackdrop } from "./WireframeBackdrop";
 import { CrtPostEffect } from "./CrtPostEffect";
@@ -90,7 +90,7 @@ export function WebGLStage() {
   const nudgeCarouselPan = useSceneStore((s) => s.nudgeCarouselPan);
   const [mounted, setMounted] = useState(false);
 
-  const isMobile = useMemo(() => isMobileViewport(), []);
+  const isMobile = useIsMobileViewport();
 
   useEffect(() => {
     const rafId = requestAnimationFrame(() => setMounted(true));
@@ -111,7 +111,9 @@ export function WebGLStage() {
   }, [nudgeCarouselPan]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (activeSlug) return;
+    if (activeSlug || isMobile || isMobileViewport() || e.pointerType === "touch") {
+      return;
+    }
     const normX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
     // Slight overdrive (1.15x) so edge cards center comfortably before cursor hits screen edge
     setCarouselPan(normX * 1.15);

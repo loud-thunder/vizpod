@@ -29,6 +29,10 @@ interface SceneState {
    * -1 centers the first card, 0 centers the middle card, +1 centers the last card.
    */
   carouselPan: number;
+  /**
+   * Discrete card index for 1-card-at-a-time mobile gallery mode [0..PAGES.length - 1].
+   */
+  mobileCardIndex: number;
   activeSlug: string | null;
   hoveredSlug: string | null;
   audioEnabled: boolean;
@@ -39,6 +43,8 @@ interface SceneState {
   setContentOpacity: (opacity: number) => void;
   setCarouselPan: (pan: number) => void;
   nudgeCarouselPan: (delta: number) => void;
+  setMobileCardIndex: (index: number) => void;
+  stepMobileCard: (delta: number) => void;
   setActiveSlug: (slug: string | null) => void;
   setHoveredSlug: (slug: string | null) => void;
   setAudioEnabled: (enabled: boolean) => void;
@@ -53,6 +59,7 @@ export const useSceneStore = create<SceneState>((set) => ({
   transitionPhase: "idle",
   contentOpacity: 1,
   carouselPan: 0,
+  mobileCardIndex: 0,
   activeSlug: null,
   hoveredSlug: null,
   audioEnabled: false,
@@ -82,6 +89,19 @@ export const useSceneStore = create<SceneState>((set) => ({
       carouselPan: Math.max(-1, Math.min(1, state.carouselPan + delta)),
     })),
 
+  setMobileCardIndex: (index) => {
+    const clamped = Math.max(0, Math.min(PAGES.length - 1, Math.round(index)));
+    set({ mobileCardIndex: clamped });
+  },
+
+  stepMobileCard: (delta) =>
+    set((state) => ({
+      mobileCardIndex: Math.max(
+        0,
+        Math.min(PAGES.length - 1, state.mobileCardIndex + delta)
+      ),
+    })),
+
   setActiveSlug: (slug) => set({ activeSlug: slug }),
 
   setHoveredSlug: (slug) => set({ hoveredSlug: slug }),
@@ -99,7 +119,7 @@ export const useSceneStore = create<SceneState>((set) => ({
     }
     const idx = getPageIndexBySlug(slug);
     if (idx !== -1) {
-      set({ activeSlug: slug, scrollProgress: idx + 2 });
+      set({ activeSlug: slug, scrollProgress: idx + 2, mobileCardIndex: idx });
     }
   },
 }));
