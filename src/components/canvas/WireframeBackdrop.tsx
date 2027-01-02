@@ -21,18 +21,22 @@ import {
 } from "@/shaders/wireframeBackdropShader";
 import { computeCardMorph } from "./MorphCardMesh";
 
-const SEGMENTS_U = 64;
-const SEGMENTS_V = 44;
+const LINES_U = 40;
+const LINES_V = 28;
+const SAMPLES_U = 64;
+const SAMPLES_V = 44;
 const MAJOR_STEP = 4;
 
 /**
  * Builds a clean quad-grid LineSegments geometry where vertex positions store
  * normalized parametric coordinates (u, v, 0) in [0, 1] and `aLineWeight`
  * distinguishes major vs. minor isoparametric curves (zero triangle diagonals).
+ * Line counts (40 x 28) are decoupled from curve sampling (64 x 44) so curves
+ * stay silky smooth while keeping generous spacing between fibers.
  */
 function createParametricGridGeometry(): THREE.BufferGeometry {
-  const horizCount = (SEGMENTS_V + 1) * SEGMENTS_U;
-  const vertCount = (SEGMENTS_U + 1) * SEGMENTS_V;
+  const horizCount = (LINES_V + 1) * SAMPLES_U;
+  const vertCount = (LINES_U + 1) * SAMPLES_V;
   const totalSegments = horizCount + vertCount;
 
   const positions = new Float32Array(totalSegments * 2 * 3);
@@ -60,22 +64,22 @@ function createParametricGridGeometry(): THREE.BufferGeometry {
   };
 
   // Horizontal (U) curves
-  for (let j = 0; j <= SEGMENTS_V; j++) {
-    const v = j / SEGMENTS_V;
+  for (let j = 0; j <= LINES_V; j++) {
+    const v = j / LINES_V;
     const isMajor = j % MAJOR_STEP === 0;
     const weight = isMajor ? 1.0 : 0.45;
-    for (let i = 0; i < SEGMENTS_U; i++) {
-      pushSegment(i / SEGMENTS_U, v, (i + 1) / SEGMENTS_U, v, weight);
+    for (let i = 0; i < SAMPLES_U; i++) {
+      pushSegment(i / SAMPLES_U, v, (i + 1) / SAMPLES_U, v, weight);
     }
   }
 
   // Vertical (V) curves
-  for (let i = 0; i <= SEGMENTS_U; i++) {
-    const u = i / SEGMENTS_U;
+  for (let i = 0; i <= LINES_U; i++) {
+    const u = i / LINES_U;
     const isMajor = i % MAJOR_STEP === 0;
     const weight = isMajor ? 1.0 : 0.45;
-    for (let j = 0; j < SEGMENTS_V; j++) {
-      pushSegment(u, j / SEGMENTS_V, u, (j + 1) / SEGMENTS_V, weight);
+    for (let j = 0; j < SAMPLES_V; j++) {
+      pushSegment(u, j / SAMPLES_V, u, (j + 1) / SAMPLES_V, weight);
     }
   }
 
