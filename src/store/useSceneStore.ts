@@ -32,6 +32,7 @@ interface SceneState {
   activeSlug: string | null;
   hoveredSlug: string | null;
   audioEnabled: boolean;
+  crtEnabled: boolean;
   setScrollProgress: (progress: number) => void;
   setDirectTransition: (transition: DirectTransition | null) => void;
   setTransitionPhase: (phase: TransitionPhase) => void;
@@ -41,6 +42,8 @@ interface SceneState {
   setActiveSlug: (slug: string | null) => void;
   setHoveredSlug: (slug: string | null) => void;
   setAudioEnabled: (enabled: boolean) => void;
+  setCrtEnabled: (enabled: boolean) => void;
+  toggleCrt: () => void;
   jumpToSlug: (slug: string | null) => void;
 }
 
@@ -53,6 +56,7 @@ export const useSceneStore = create<SceneState>((set) => ({
   activeSlug: null,
   hoveredSlug: null,
   audioEnabled: false,
+  crtEnabled: true,
 
   setScrollProgress: (progress) => {
     const clamped = Math.max(0, Math.min(PAGES.length + 1, progress));
@@ -83,6 +87,10 @@ export const useSceneStore = create<SceneState>((set) => ({
   setHoveredSlug: (slug) => set({ hoveredSlug: slug }),
 
   setAudioEnabled: (audioEnabled) => set({ audioEnabled }),
+
+  setCrtEnabled: (crtEnabled) => set({ crtEnabled }),
+
+  toggleCrt: () => set((state) => ({ crtEnabled: !state.crtEnabled })),
 
   jumpToSlug: (slug) => {
     if (!slug) {
