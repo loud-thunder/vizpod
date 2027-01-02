@@ -24,8 +24,6 @@ export function HudOverlay() {
   const accentColor = activePage ? activePage.accentColor : GALLERY_ACCENT_COLOR;
 
   const isIntro = !activePage && effectiveProgress < 0.5;
-  const isGallery =
-    !activePage && effectiveProgress >= 0.5 && effectiveProgress < 1.5;
 
   const handleGoIntro = () => {
     scrollToProgress(0);
@@ -94,15 +92,6 @@ export function HudOverlay() {
             aria-label="Page navigation"
             className="pointer-events-auto flex items-center gap-2.5"
           >
-            <button
-              type="button"
-              aria-label="Gallery overview"
-              onClick={handleGoGallery}
-              className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                isGallery ? "w-6 opacity-100" : "w-2 opacity-40 hover:opacity-75"
-              }`}
-              style={{ backgroundColor: fgColor }}
-            />
             {PAGES.map((page, idx) => {
               const isActive = Math.abs(effectiveProgress - (idx + 2)) < 0.45;
               return (
