@@ -6,6 +6,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { GALLERY_BG_COLOR, PAGES } from "@/config/pages";
 import { useSceneStore } from "@/store/useSceneStore";
 import { MorphCardMesh, computeCardMorph } from "./MorphCardMesh";
+import { WireframeBackdrop } from "./WireframeBackdrop";
 import { cardLabelRefs } from "./cardLabelRegistry";
 
 // @react-three/fiber v9.8.2 still instantiates THREE.Clock internally, which
@@ -119,6 +120,7 @@ export function WebGLStage() {
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
         <SceneBackgroundSync />
+        <WireframeBackdrop />
         <group>
           {PAGES.map((page, index) => (
             <MorphCardMesh key={page.id} page={page} index={index} />
